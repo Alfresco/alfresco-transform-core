@@ -28,12 +28,15 @@ package org.alfresco.transform.tika.metadata.extractors;
 
 import static org.alfresco.transform.base.metadata.AbstractMetadataExtractorEmbedder.Type.EXTRACTOR;
 import static org.alfresco.transform.common.Mimetype.MIMETYPE_IMAGE_JPEG;
-import static org.alfresco.transform.tika.transformers.Tika.readTikaConfig;
+import static org.alfresco.transform.tika.transformers.Tika.getTikaLoader;
 
+import java.io.IOException;
 import java.io.Serializable;
 import java.util.Map;
 
-import org.apache.tika.config.TikaConfig;
+import org.apache.tika.config.loader.TikaLoader;
+import org.apache.tika.exception.TikaConfigException;
+import org.apache.tika.metadata.HttpHeaders;
 import org.apache.tika.metadata.Metadata;
 import org.apache.tika.metadata.TIFF;
 import org.apache.tika.parser.AutoDetectParser;
@@ -73,21 +76,20 @@ public class TikaAutoMetadataExtractor extends AbstractTikaMetadataExtractorEmbe
     private static final String JPEG_IMAGE_WIDTH_TAG = "Image Width";
     private static final String COMPRESSION_TAG = "Compression";
 
-    protected final TikaConfig tikaConfig;
+    protected final TikaLoader tikaLoader;
 
     public TikaAutoMetadataExtractor()
     {
         super(EXTRACTOR, logger);
-        tikaConfig = readTikaConfig(logger);
+        tikaLoader = getTikaLoader(logger);
     }
 
     /**
      * Does auto-detection to select the best Tika Parser.
      */
     @Override
-    protected Parser getParser()
-    {
-        return new AutoDetectParser(tikaConfig);
+    protected Parser getParser() throws TikaConfigException, IOException {
+        return tikaLoader.loadAutoDetectParser();
     }
 
     /**
@@ -97,7 +99,7 @@ public class TikaAutoMetadataExtractor extends AbstractTikaMetadataExtractorEmbe
     protected Map<String, Serializable> extractSpecific(Metadata metadata,
             Map<String, Serializable> properties, Map<String, String> headers)
     {
-        if (MIMETYPE_IMAGE_JPEG.equals(metadata.get(Metadata.CONTENT_TYPE)))
+        if (MIMETYPE_IMAGE_JPEG.equals(metadata.get(HttpHeaders.CONTENT_TYPE)))
         {
             // check if the image has exif information
             if (metadata.get(EXIF_IMAGE_WIDTH_TAG) != null

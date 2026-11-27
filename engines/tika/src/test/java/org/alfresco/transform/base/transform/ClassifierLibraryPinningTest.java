@@ -41,6 +41,7 @@ import java.util.stream.Stream;
 import org.apache.pdfbox.Loader;
 import org.apache.poi.hwpf.HWPFDocument;
 import org.apache.poi.xwpf.usermodel.XWPFDocument;
+import org.apache.tika.io.TikaInputStream;
 import org.apache.tika.metadata.Metadata;
 import org.apache.tika.parser.AutoDetectParser;
 import org.apache.tika.parser.ParseContext;
@@ -179,7 +180,7 @@ class ClassifierLibraryPinningTest
 
     private static Throwable parseExpectingFailure(byte[] bytes)
     {
-        return expectFailure(() -> new AutoDetectParser().parse(new ByteArrayInputStream(bytes),
+        return expectFailure(() -> new AutoDetectParser().parse(TikaInputStream.get(bytes),
                 new BodyContentHandler(-1), new Metadata(), new ParseContext()));
     }
 

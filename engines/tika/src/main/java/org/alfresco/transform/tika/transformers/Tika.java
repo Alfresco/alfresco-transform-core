@@ -43,7 +43,7 @@ import java.io.OutputStream;
 import java.io.OutputStreamWriter;
 import java.io.UnsupportedEncodingException;
 import java.io.Writer;
-import java.net.URL;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Objects;
 import java.util.regex.Pattern;
@@ -55,11 +55,12 @@ import javax.xml.transform.sax.TransformerHandler;
 import javax.xml.transform.stream.StreamResult;
 
 import com.google.common.collect.ImmutableList;
-import org.apache.tika.config.TikaConfig;
+import org.apache.tika.config.loader.TikaLoader;
 import org.apache.tika.exception.TikaException;
 import org.apache.tika.extractor.DocumentSelector;
+import org.apache.tika.io.TikaInputStream;
+import org.apache.tika.metadata.HttpHeaders;
 import org.apache.tika.metadata.Metadata;
-import org.apache.tika.parser.AutoDetectParser;
 import org.apache.tika.parser.EmptyParser;
 import org.apache.tika.parser.ParseContext;
 import org.apache.tika.parser.Parser;
@@ -123,7 +124,7 @@ public class Tika
         @Override
         public boolean select(Metadata metadata)
         {
-            String contentType = metadata.get(Metadata.CONTENT_TYPE);
+            String contentType = metadata.get(HttpHeaders.CONTENT_TYPE);
             if (contentType == null || contentType.equals("") || disabledMediaTypes == null)
             {
                 return true;
@@ -134,15 +135,15 @@ public class Tika
 
     public Tika() throws TikaException, IOException, SAXException
     {
-        TikaConfig tikaConfig = readTikaConfig();
-        autoDetectParser = new AutoDetectParser(tikaConfig);
+        TikaLoader tikaLoader = getTikaLoader();
+        autoDetectParser = tikaLoader.loadAutoDetectParser();
     }
 
-    public static TikaConfig readTikaConfig(Logger logger)
+    public static TikaLoader getTikaLoader(Logger logger)
     {
         try
         {
-            return readTikaConfig();
+            return getTikaLoader();
         }
         catch (Exception e)
         {
@@ -151,11 +152,9 @@ public class Tika
         }
     }
 
-    private static TikaConfig readTikaConfig() throws TikaException, IOException, SAXException
+    private static TikaLoader getTikaLoader() throws TikaException, IOException, SAXException
     {
-        ClassLoader classLoader = Tika.class.getClassLoader();
-        URL tikaConfigXml = classLoader.getResource("tika-config.xml");
-        return new TikaConfig(tikaConfigXml);
+        return TikaLoader.load(Path.of("tika-config.json"));
     }
 
     // Extracts parameters form args
@@ -234,7 +233,7 @@ public class Tika
                     notExtractBookmarksText);
             ContentHandler handler = getContentHandler(targetMimetype, ow);
 
-            parser.parse(inputStream, handler, metadata, context);
+            parser.parse(TikaInputStream.get(inputStream), handler, metadata, context);
         }
         catch (UnsupportedEncodingException e)
         {

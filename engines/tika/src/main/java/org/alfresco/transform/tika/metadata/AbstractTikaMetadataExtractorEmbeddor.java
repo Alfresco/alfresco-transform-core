@@ -44,12 +44,11 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import org.apache.tika.embedder.Embedder;
+import org.apache.tika.exception.TikaConfigException;
 import org.apache.tika.exception.TikaException;
 import org.apache.tika.extractor.DocumentSelector;
-import org.apache.tika.metadata.DublinCore;
-import org.apache.tika.metadata.Metadata;
-import org.apache.tika.metadata.Property;
-import org.apache.tika.metadata.TikaCoreProperties;
+import org.apache.tika.io.TikaInputStream;
+import org.apache.tika.metadata.*;
 import org.apache.tika.parser.ParseContext;
 import org.apache.tika.parser.Parser;
 import org.apache.tika.sax.ContentHandlerDecorator;
@@ -160,7 +159,7 @@ public abstract class AbstractTikaMetadataExtractorEmbeddor extends AbstractMeta
         return dateStr;
     }
 
-    protected abstract Parser getParser();
+    protected abstract Parser getParser() throws TikaConfigException, IOException;
 
     /**
      * Returns the Tika Embedder to modify the document.
@@ -221,7 +220,7 @@ public abstract class AbstractTikaMetadataExtractorEmbeddor extends AbstractMeta
         Parser parser = getParser();
 
         Metadata metadata = new Metadata();
-        metadata.add(Metadata.CONTENT_TYPE, sourceMimetype);
+        metadata.add(HttpHeaders.CONTENT_TYPE, sourceMimetype);
 
         ParseContext context = buildParseContext(metadata, sourceMimetype);
 
@@ -310,7 +309,7 @@ public abstract class AbstractTikaMetadataExtractorEmbeddor extends AbstractMeta
     {
         try
         {
-            parser.parse(inputStream, handler, metadata, context);
+            parser.parse(TikaInputStream.get(inputStream), handler, metadata, context);
         }
         catch (TikaException | SAXException | RuntimeException e)
         {

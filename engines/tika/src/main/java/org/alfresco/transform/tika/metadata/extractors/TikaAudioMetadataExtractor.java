@@ -27,21 +27,21 @@
 package org.alfresco.transform.tika.metadata.extractors;
 
 import static org.alfresco.transform.base.metadata.AbstractMetadataExtractorEmbedder.Type.EXTRACTOR;
-import static org.alfresco.transform.tika.transformers.Tika.readTikaConfig;
+import static org.alfresco.transform.tika.transformers.Tika.getTikaLoader;
 
 import java.io.Serializable;
 import java.util.Calendar;
 import java.util.Map;
 
-import org.apache.tika.config.TikaConfig;
+import org.apache.tika.config.loader.TikaLoader;
 import org.apache.tika.metadata.Metadata;
 import org.apache.tika.metadata.TikaCoreProperties;
 import org.apache.tika.metadata.XMPDM;
 import org.apache.tika.parser.CompositeParser;
 import org.apache.tika.parser.Parser;
 import org.apache.tika.parser.mp4.MP4Parser;
-import org.gagravarr.tika.FlacParser;
-import org.gagravarr.tika.VorbisParser;
+import org.apache.tika.parser.ogg.FlacParser;
+import org.apache.tika.parser.ogg.VorbisParser;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -80,7 +80,7 @@ public class TikaAudioMetadataExtractor extends AbstractTikaMetadataExtractorEmb
             new MP4Parser()
     };
 
-    protected final TikaConfig tikaConfig;
+    protected final TikaLoader tikaLoader;
 
     public TikaAudioMetadataExtractor()
     {
@@ -90,13 +90,13 @@ public class TikaAudioMetadataExtractor extends AbstractTikaMetadataExtractorEmb
     public TikaAudioMetadataExtractor(Logger logger)
     {
         super(EXTRACTOR, logger);
-        tikaConfig = readTikaConfig(logger);
+        tikaLoader = getTikaLoader(logger);
     }
 
     @Override
     protected Parser getParser()
     {
-        return new CompositeParser(tikaConfig.getMediaTypeRegistry(), parsers);
+        return new CompositeParser(tikaLoader.getMediaTypeRegistry(), parsers);
     }
 
     @Override
