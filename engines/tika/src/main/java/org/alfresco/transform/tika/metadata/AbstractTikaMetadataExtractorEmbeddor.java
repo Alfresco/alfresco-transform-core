@@ -261,7 +261,7 @@ public abstract class AbstractTikaMetadataExtractorEmbeddor extends AbstractMeta
         // to work without needing any changes
 
         // The simple ones
-        putRawValue(KEY_AUTHOR, getMetadataValue(metadata, TikaCoreProperties.CREATOR), rawProperties);
+        putRawValue(KEY_AUTHOR, getAuthor(metadata), rawProperties);
         putRawValue(KEY_TITLE, getMetadataValue(metadata, TikaCoreProperties.TITLE), rawProperties);
         putRawValue(KEY_COMMENTS, getMetadataValue(metadata, TikaCoreProperties.COMMENTS), rawProperties);
 
@@ -405,6 +405,16 @@ public abstract class AbstractTikaMetadataExtractorEmbeddor extends AbstractMeta
         values = Arrays.copyOf(objArrayValues, objArrayValues.length, String[].class);
 
         return values.length == 0 ? null : (values.length == 1 ? values[0] : values);
+    }
+
+    /**
+     * A document can have several authors. Tika 4's XMP reader only leaves the first creator of an XMP document in {@link TikaCoreProperties#CREATOR} (a bag, so it could hold them all) and puts the complete list in {@link XMPDC#CREATOR}, so use that when it has more than one. Otherwise the creator is the same as before.
+     */
+    String getAuthor(Metadata metadata)
+    {
+        return metadata.getValues(XMPDC.CREATOR).length > 1
+                ? getMetadataValue(metadata, XMPDC.CREATOR)
+                : getMetadataValue(metadata, TikaCoreProperties.CREATOR);
     }
 
     private String getMetadataValue(Metadata metadata, Property key)
