@@ -156,7 +156,13 @@ public class ExifToolParser extends ExternalParser
         {
             if (!arg.equals("env") && !arg.contains(COMMAND_OUTPUT_TOKEN))
             {
-                commandLine.add(arg.replace(COMMAND_INPUT_TOKEN, TIKA_INPUT_TOKEN));
+                String tikaArg = arg.replace(COMMAND_INPUT_TOKEN, TIKA_INPUT_TOKEN);
+                // No shell is involved, so surrounding quotes would be passed to ExifTool literally
+                if (tikaArg.length() > 1 && tikaArg.startsWith("\"") && tikaArg.endsWith("\""))
+                {
+                    tikaArg = tikaArg.substring(1, tikaArg.length() - 1);
+                }
+                commandLine.add(tikaArg);
             }
         }
         return commandLine;

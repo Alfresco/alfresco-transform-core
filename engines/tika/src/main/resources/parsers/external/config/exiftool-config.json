@@ -4,7 +4,7 @@
       "external-parser": {
         "checkCommandLine": ["exiftool", "-ver"],
         "checkErrorCodes": [126, 127],
-        "commandLine": ["exiftool", "-args", "-G1", "-sep", "\"|||\"", "${INPUT_FILE}"],
+        "commandLine": ["exiftool", "-args", "-G1", "-sep", "|||", "${INPUT_FILE}"],
         "_mime-include": [
           "image/x-raw-hasselblad",
           "image/x-raw-sony",

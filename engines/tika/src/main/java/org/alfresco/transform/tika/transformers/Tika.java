@@ -43,7 +43,6 @@ import java.io.OutputStream;
 import java.io.OutputStreamWriter;
 import java.io.UnsupportedEncodingException;
 import java.io.Writer;
-import java.nio.file.Path;
 import java.util.List;
 import java.util.Objects;
 import java.util.regex.Pattern;
@@ -55,6 +54,7 @@ import javax.xml.transform.sax.TransformerHandler;
 import javax.xml.transform.stream.StreamResult;
 
 import com.google.common.collect.ImmutableList;
+import org.apache.tika.config.loader.TikaJsonConfig;
 import org.apache.tika.config.loader.TikaLoader;
 import org.apache.tika.exception.TikaException;
 import org.apache.tika.extractor.DocumentSelector;
@@ -133,6 +133,8 @@ public class Tika
         }
     };
 
+    private static final String TIKA_CONFIG = "tika-config.json";
+
     public Tika() throws TikaException, IOException, SAXException
     {
         TikaLoader tikaLoader = getTikaLoader();
@@ -147,14 +149,22 @@ public class Tika
         }
         catch (Exception e)
         {
-            logger.error("Failed to read tika-config.xml", e);
-            return null;
+            logger.error("Failed to read " + TIKA_CONFIG, e);
+            throw new IllegalStateException("Failed to read " + TIKA_CONFIG, e);
         }
     }
 
     private static TikaLoader getTikaLoader() throws TikaException, IOException, SAXException
     {
-        return TikaLoader.load(Path.of("tika-config.json"));
+        ClassLoader classLoader = Tika.class.getClassLoader();
+        try (InputStream config = classLoader.getResourceAsStream(TIKA_CONFIG))
+        {
+            if (config == null)
+            {
+                throw new IOException(TIKA_CONFIG + " not found on the classpath");
+            }
+            return TikaLoader.load(TikaJsonConfig.load(config), classLoader);
+        }
     }
 
     // Extracts parameters form args

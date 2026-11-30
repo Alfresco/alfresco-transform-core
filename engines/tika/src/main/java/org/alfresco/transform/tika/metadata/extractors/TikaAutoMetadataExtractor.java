@@ -39,7 +39,6 @@ import org.apache.tika.exception.TikaConfigException;
 import org.apache.tika.metadata.HttpHeaders;
 import org.apache.tika.metadata.Metadata;
 import org.apache.tika.metadata.TIFF;
-import org.apache.tika.parser.AutoDetectParser;
 import org.apache.tika.parser.Parser;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -88,7 +87,8 @@ public class TikaAutoMetadataExtractor extends AbstractTikaMetadataExtractorEmbe
      * Does auto-detection to select the best Tika Parser.
      */
     @Override
-    protected Parser getParser() throws TikaConfigException, IOException {
+    protected Parser getParser() throws TikaConfigException, IOException
+    {
         return tikaLoader.loadAutoDetectParser();
     }
 
