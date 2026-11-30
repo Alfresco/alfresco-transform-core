@@ -1,0 +1,38 @@
+{
+  "parsers": [
+    {
+      "external-parser": {
+        "checkCommandLine": ["exiftool", "-ver"],
+        "checkErrorCodes": [126, 127],
+        "commandLine": ["exiftool", "-args", "-G1", "-sep", "\"|||\"", "${INPUT_FILE}"],
+        "_mime-include": [
+          "image/x-raw-hasselblad",
+          "image/x-raw-sony",
+          "image/x-raw-canon",
+          "image/x-raw-adobe",
+          "image/gif",
+          "image/jp2",
+          "image/jpeg",
+          "image/x-raw-kodak",
+          "image/x-raw-minolta",
+          "image/x-raw-nikon",
+          "image/x-raw-olympus",
+          "image/x-raw-pentax",
+          "image/png",
+          "image/x-raw-fuji",
+          "image/x-raw-panasonic",
+          "image/tiff",
+          "image/webp"
+        ],
+        "contentSource": "none",
+        "maxStdOut": 10485760,
+        "timeoutMillis": 120000,
+        "stdoutHandler": {
+          "regex-capture-parser": {
+            "captureMap": {}
+          }
+        }
+      }
+    }
+  ]
+}
