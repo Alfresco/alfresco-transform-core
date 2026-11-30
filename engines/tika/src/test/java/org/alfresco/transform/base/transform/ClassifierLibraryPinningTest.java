@@ -43,6 +43,7 @@ import org.apache.poi.hwpf.HWPFDocument;
 import org.apache.poi.xwpf.usermodel.XWPFDocument;
 import org.apache.tika.io.TikaInputStream;
 import org.apache.tika.metadata.Metadata;
+import org.apache.tika.metadata.Zip;
 import org.apache.tika.parser.AutoDetectParser;
 import org.apache.tika.parser.ParseContext;
 import org.apache.tika.sax.BodyContentHandler;
@@ -72,17 +73,47 @@ class ClassifierLibraryPinningTest
         return Stream.of(
                 // empty source: Tika's own exception type
                 Arguments.of("an empty source", "quick.docx", truncateTo(Integer.MAX_VALUE)),
-                // OOXML zip cut short: java.util.zip
-                Arguments.of("a docx with its zip structure gone", "quick.docx", truncateTo(20)),
-                Arguments.of("an xlsx with its zip structure gone", "quick.xlsx", truncateTo(20)),
-                // OOXML XML cut short: SAX parse error
-                Arguments.of("a docx with unterminated xml", "quick.docx", truncateTo(2)),
-                Arguments.of("an xlsx with unterminated xml", "quick.xlsx", truncateTo(2)),
+                // (A damaged OOXML document no longer raises from Tika 4, see damagedOoxmlTikaRepairs.)
                 // ODF zip end header gone
                 Arguments.of("an odt cut in half", "quick.odt", truncateTo(2)),
                 // PDFBox missing trailer, matched only by message
                 Arguments.of("a pdf cut in half", "quick.pdf", truncateTo(2)),
                 Arguments.of("a pdf with almost nothing left", "quick.pdf", truncateTo(20)));
+    }
+
+    static Stream<Arguments> damagedOoxmlTikaRepairs()
+    {
+        return Stream.of(
+                // zip structure gone
+                Arguments.of("a docx with its zip structure gone", "quick.docx", truncateTo(20)),
+                Arguments.of("an xlsx with its zip structure gone", "quick.xlsx", truncateTo(20)),
+                // XML cut short
+                Arguments.of("a docx with unterminated xml", "quick.docx", truncateTo(2)),
+                Arguments.of("an xlsx with unterminated xml", "quick.xlsx", truncateTo(2)));
+    }
+
+    /**
+     * Tika 3 raised an exception for these. Tika 4 repairs ("salvages") the zip and reports the document as read, flagging it with {@code zip:salvaged}. The Tika engine relies on that flag to still reject the document (see {@code Tika.rejectSalvagedZip}), so a Tika that stops setting it fails here.
+     */
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("damagedOoxmlTikaRepairs")
+    void testTikaStillFlagsADamagedOoxmlDocumentAsSalvaged(String description, String file, Damager damager)
+            throws IOException
+    {
+        Metadata metadata = new Metadata();
+        try
+        {
+            new AutoDetectParser().parse(TikaInputStream.get(damager.damage(read(file))), new BodyContentHandler(-1),
+                    metadata, new ParseContext());
+        }
+        catch (Exception e)
+        {
+            // Raising is also a rejection, which is what the engine needs.
+            return;
+        }
+
+        assertEquals(Boolean.TRUE, metadata.getBoolean(Zip.SALVAGED),
+                () -> description + " was read without being flagged as salvaged, so the engine would accept it.");
     }
 
     @ParameterizedTest(name = "{0}")

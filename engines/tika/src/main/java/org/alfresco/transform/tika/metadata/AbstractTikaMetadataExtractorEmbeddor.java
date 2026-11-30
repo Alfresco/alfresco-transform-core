@@ -244,6 +244,13 @@ public abstract class AbstractTikaMetadataExtractorEmbeddor extends AbstractMeta
         // keys onto their own content model
         for (String tikaKey : metadata.names())
         {
+            // Tika 4 keeps its own housekeeping values (such as tk:orig-resource-name) in a reserved namespace and does
+            // not allow a Property to be created for them. They are not document metadata, so they are not copied.
+            if (tikaKey.startsWith(TikaCoreProperties.TIKA_META_PREFIX)
+                    || tikaKey.startsWith(TikaCoreProperties.LEGACY_TIKA_META_PREFIX))
+            {
+                continue;
+            }
             // TODO review this change (part of MNT-15267) - should we really force string concatenation here !?
             putRawValue(tikaKey, getMetadataValue(metadata, Property.internalText(tikaKey)), rawProperties);
         }
