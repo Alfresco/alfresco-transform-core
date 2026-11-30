@@ -1,0 +1,14 @@
+{
+  "parsers": [
+    {
+      "package-parser": {
+        "_mime-include": [
+          "application/vnd.apple.keynote.13"
+        ]
+      }
+    },
+    {
+      "default-parser": {}
+    }
+  ]
+}

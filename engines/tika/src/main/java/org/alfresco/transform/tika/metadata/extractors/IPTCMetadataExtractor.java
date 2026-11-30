@@ -68,11 +68,21 @@ public class IPTCMetadataExtractor extends AbstractTikaMetadataExtractorEmbeddor
     @Override
     protected Parser getParser()
     {
-        if (this.parser == null)
+        Set<String> requestKeys = getExtractMapping().keySet();
+        Set<String> defaultKeys = getDefaultExtractMapping().keySet();
+
+        return defaultKeys.containsAll(requestKeys)
+                ? getOrCreateDefaultParser(defaultKeys)
+                : new ExifToolParser(exifRuntimeExec, requestKeys);
+    }
+
+    private ExifToolParser getOrCreateDefaultParser(Set<String> defaultKeys)
+    {
+        if (parser == null)
         {
-            this.parser = new ExifToolParser(exifRuntimeExec);
+            parser = new ExifToolParser(exifRuntimeExec, defaultKeys);
         }
-        return this.parser;
+        return parser;
     }
 
     /**

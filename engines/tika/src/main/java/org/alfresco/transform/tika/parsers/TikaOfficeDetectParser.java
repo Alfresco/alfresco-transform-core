@@ -35,6 +35,7 @@ import java.util.Set;
 import org.apache.poi.poifs.filesystem.FileMagic;
 import org.apache.poi.util.IOUtils;
 import org.apache.tika.exception.TikaException;
+import org.apache.tika.io.TikaInputStream;
 import org.apache.tika.metadata.Metadata;
 import org.apache.tika.mime.MediaType;
 import org.apache.tika.parser.ParseContext;
@@ -64,7 +65,7 @@ public class TikaOfficeDetectParser implements Parser
         return types;
     }
 
-    public void parse(InputStream stream,
+    public void parse(TikaInputStream stream,
             ContentHandler handler, Metadata metadata,
             ParseContext parseContext) throws IOException, SAXException,
             TikaException
@@ -90,21 +91,11 @@ public class TikaOfficeDetectParser implements Parser
         // Which is it?
         if (FileMagic.valueOf(initial4) == FileMagic.OOXML)
         {
-            ooxmlParser.parse(wrapped, handler, metadata, parseContext);
+            ooxmlParser.parse(TikaInputStream.get(wrapped), handler, metadata, parseContext);
         }
         else
         {
-            ole2Parser.parse(wrapped, handler, metadata, parseContext);
+            ole2Parser.parse(TikaInputStream.get(wrapped), handler, metadata, parseContext);
         }
-    }
-
-    /**
-     * @deprecated This method will be removed in Apache Tika 1.0.
-     */
-    public void parse(InputStream stream,
-            ContentHandler handler, Metadata metadata)
-            throws IOException, SAXException, TikaException
-    {
-        parse(stream, handler, metadata, new ParseContext());
     }
 }

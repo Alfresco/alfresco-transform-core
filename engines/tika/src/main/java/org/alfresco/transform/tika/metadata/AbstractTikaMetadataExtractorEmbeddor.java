@@ -44,12 +44,11 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import org.apache.tika.embedder.Embedder;
+import org.apache.tika.exception.TikaConfigException;
 import org.apache.tika.exception.TikaException;
 import org.apache.tika.extractor.DocumentSelector;
-import org.apache.tika.metadata.DublinCore;
-import org.apache.tika.metadata.Metadata;
-import org.apache.tika.metadata.Property;
-import org.apache.tika.metadata.TikaCoreProperties;
+import org.apache.tika.io.TikaInputStream;
+import org.apache.tika.metadata.*;
 import org.apache.tika.parser.ParseContext;
 import org.apache.tika.parser.Parser;
 import org.apache.tika.sax.ContentHandlerDecorator;
@@ -160,7 +159,7 @@ public abstract class AbstractTikaMetadataExtractorEmbeddor extends AbstractMeta
         return dateStr;
     }
 
-    protected abstract Parser getParser();
+    protected abstract Parser getParser() throws TikaConfigException, IOException;
 
     /**
      * Returns the Tika Embedder to modify the document.
@@ -221,7 +220,7 @@ public abstract class AbstractTikaMetadataExtractorEmbeddor extends AbstractMeta
         Parser parser = getParser();
 
         Metadata metadata = new Metadata();
-        metadata.add(Metadata.CONTENT_TYPE, sourceMimetype);
+        metadata.add(HttpHeaders.CONTENT_TYPE, sourceMimetype);
 
         ParseContext context = buildParseContext(metadata, sourceMimetype);
 
@@ -245,6 +244,13 @@ public abstract class AbstractTikaMetadataExtractorEmbeddor extends AbstractMeta
         // keys onto their own content model
         for (String tikaKey : metadata.names())
         {
+            // Tika 4 keeps its own housekeeping values (such as tk:orig-resource-name) in a reserved namespace and does
+            // not allow a Property to be created for them. They are not document metadata, so they are not copied.
+            if (tikaKey.startsWith(TikaCoreProperties.TIKA_META_PREFIX)
+                    || tikaKey.startsWith(TikaCoreProperties.LEGACY_TIKA_META_PREFIX))
+            {
+                continue;
+            }
             // TODO review this change (part of MNT-15267) - should we really force string concatenation here !?
             putRawValue(tikaKey, getMetadataValue(metadata, Property.internalText(tikaKey)), rawProperties);
         }
@@ -255,7 +261,7 @@ public abstract class AbstractTikaMetadataExtractorEmbeddor extends AbstractMeta
         // to work without needing any changes
 
         // The simple ones
-        putRawValue(KEY_AUTHOR, getMetadataValue(metadata, TikaCoreProperties.CREATOR), rawProperties);
+        putRawValue(KEY_AUTHOR, getAuthor(metadata), rawProperties);
         putRawValue(KEY_TITLE, getMetadataValue(metadata, TikaCoreProperties.TITLE), rawProperties);
         putRawValue(KEY_COMMENTS, getMetadataValue(metadata, TikaCoreProperties.COMMENTS), rawProperties);
 
@@ -310,7 +316,7 @@ public abstract class AbstractTikaMetadataExtractorEmbeddor extends AbstractMeta
     {
         try
         {
-            parser.parse(inputStream, handler, metadata, context);
+            parser.parse(TikaInputStream.get(inputStream), handler, metadata, context);
         }
         catch (TikaException | SAXException | RuntimeException e)
         {
@@ -399,6 +405,16 @@ public abstract class AbstractTikaMetadataExtractorEmbeddor extends AbstractMeta
         values = Arrays.copyOf(objArrayValues, objArrayValues.length, String[].class);
 
         return values.length == 0 ? null : (values.length == 1 ? values[0] : values);
+    }
+
+    /**
+     * A document can have several authors. Tika 4's XMP reader only leaves the first creator of an XMP document in {@link TikaCoreProperties#CREATOR} (a bag, so it could hold them all) and puts the complete list in {@link XMPDC#CREATOR}, so use that when it has more than one. Otherwise the creator is the same as before.
+     */
+    String getAuthor(Metadata metadata)
+    {
+        return metadata.getValues(XMPDC.CREATOR).length > 1
+                ? getMetadataValue(metadata, XMPDC.CREATOR)
+                : getMetadataValue(metadata, TikaCoreProperties.CREATOR);
     }
 
     private String getMetadataValue(Metadata metadata, Property key)

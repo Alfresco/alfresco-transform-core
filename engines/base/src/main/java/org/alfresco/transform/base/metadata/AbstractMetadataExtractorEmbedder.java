@@ -213,6 +213,14 @@ public abstract class AbstractMetadataExtractorEmbedder implements CustomTransfo
     }
 
     /**
+     * @return the mapping read from the {@code "<classname>_metadata_extract.properties"} file. Unlike {@link #getExtractMapping()}, this is the same for every request, even if the request supplies its own {@code extractMapping}.
+     */
+    protected Map<String, Set<String>> getDefaultExtractMapping()
+    {
+        return Collections.unmodifiableMap(defaultExtractMapping);
+    }
+
+    /**
      * Based on AbstractMappingMetadataExtracter#getDefaultMapping.
      *
      * This method provides a <i>mapping</i> of where to store the values extracted from the documents. The list of properties need <b>not</b> include all metadata values extracted from the document. This mapping should be defined in a file based on the class name: {@code "<classname>_metadata_extract.properties"}
