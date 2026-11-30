@@ -62,7 +62,8 @@ public final class OoxmlTestDocuments
         try (ZipInputStream in = new ZipInputStream(new ByteArrayInputStream(original));
                 ZipOutputStream out = new ZipOutputStream(bytes))
         {
-            for (ZipEntry entry = in.getNextEntry(); entry != null; entry = in.getNextEntry())
+            ZipEntry entry = in.getNextEntry();
+            while (entry != null)
             {
                 byte[] content = in.readAllBytes();
                 if (entry.getName().equals(part))
@@ -73,6 +74,7 @@ public final class OoxmlTestDocuments
                 out.putNextEntry(new ZipEntry(entry.getName()));
                 out.write(content);
                 out.closeEntry();
+                entry = in.getNextEntry();
             }
         }
         assertTrue(replaced, "Test document is missing XML part " + part);
