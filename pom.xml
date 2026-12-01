@@ -25,12 +25,11 @@
         <dependency.alfresco-jodconverter-core.version>3.0.1.20</dependency.alfresco-jodconverter-core.version>
         <env.project_version>${project.version}</env.project_version>
         <dependency.jackson2.version>2.23.0</dependency.jackson2.version>
-        <dependency.jackson.annotations.version>2.22</dependency.jackson.annotations.version>
+        <dependency.jackson.annotations.version>2.23</dependency.jackson.annotations.version>
         <dependency.jackson.version>3.2.3</dependency.jackson.version>
         <dependency.tika.version>3.3.3</dependency.tika.version>
         <dependency.poi.version>5.5.1</dependency.poi.version>
-        <dependency.bcprov.version>1.85</dependency.bcprov.version>
-        <dependency.commons-io.version>2.20.0</dependency.commons-io.version>
+        <dependency.commons-io.version>2.22.0</dependency.commons-io.version>
         <dependency.imaging.version>1.0.0-alpha6</dependency.imaging.version>
         <dependency.tomcat.embed.version>11.0.27</dependency.tomcat.embed.version>
         <dependency.activemq-client.version>6.2.7</dependency.activemq-client.version>
@@ -141,16 +140,6 @@
 
     <dependencyManagement>
         <dependencies>
-<!--            <dependency>-->
-<!--                <groupId>ch.qos.logback</groupId>-->
-<!--                <artifactId>logback-classic</artifactId>-->
-<!--                <version>${dependency.logback-classic.version}</version>-->
-<!--            </dependency>-->
-<!--            <dependency>-->
-<!--                <groupId>ch.qos.logback</groupId>-->
-<!--                <artifactId>logback-core</artifactId>-->
-<!--                <version>${dependency.logback-classic.version}</version>-->
-<!--            </dependency>-->
             <dependency>
                 <groupId>commons-io</groupId>
                 <artifactId>commons-io</artifactId>
@@ -180,6 +169,12 @@
                 <groupId>org.apache.pdfbox</groupId>
                 <artifactId>pdfbox-tools</artifactId>
                 <version>${dependency.pdfbox.version}</version>
+                <exclusions> <!--Temporary security fix CVE-2026-8763 | CVE-2026-13506 in Vulnerabilities from dependencies-->
+                    <exclusion>
+                        <groupId>org.bouncycastle</groupId>
+                        <artifactId>bcpkix-jdk18on</artifactId>
+                    </exclusion>
+                </exclusions>
             </dependency>
             <!-- https://mvnrepository.com/artifact/org.apache.commons/commons-imaging -->
             <dependency>
@@ -224,12 +219,12 @@
             <dependency>
                 <groupId>org.bouncycastle</groupId>
                 <artifactId>bcprov-jdk18on</artifactId>
-                <version>${dependency.bcprov.version}</version>
+
             </dependency>
             <dependency>
                 <groupId>org.bouncycastle</groupId>
                 <artifactId>bcpkix-jdk18on</artifactId>
-                <version>${dependency.bcprov.version}</version>
+
             </dependency>
             <dependency>
                 <groupId>org.apache.tomcat.embed</groupId>
