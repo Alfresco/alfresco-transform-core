@@ -32,7 +32,6 @@
         <dependency.commons-io.version>2.22.0</dependency.commons-io.version>
         <dependency.imaging.version>1.0.0-alpha6</dependency.imaging.version>
         <dependency.tomcat.embed.version>11.0.29</dependency.tomcat.embed.version>
-        <dependency.activemq-client.version>6.2.7</dependency.activemq-client.version>
         <dependency.guava.version>33.8.0-jre</dependency.guava.version>
         <dependency.dom4j.version>2.1.4</dependency.dom4j.version>
         <dependency.maven-artifact.version>3.10.2</dependency.maven-artifact.version>
@@ -154,11 +153,6 @@
                 <groupId>org.alfresco</groupId>
                 <artifactId>alfresco-jodconverter-core</artifactId>
                 <version>${dependency.alfresco-jodconverter-core.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>org.apache.activemq</groupId>
-                <artifactId>activemq-client</artifactId>
-                <version>${dependency.activemq-client.version}</version>
             </dependency>
             <dependency>
                 <groupId>org.apache.pdfbox</groupId>
