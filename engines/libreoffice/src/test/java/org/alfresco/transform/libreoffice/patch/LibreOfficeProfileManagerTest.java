@@ -30,15 +30,12 @@ package org.alfresco.transform.libreoffice.patch;
 import static org.junit.jupiter.api.Assertions.*;
 
 import org.junit.jupiter.api.Test;
-import org.junit.runner.RunWith;
-import org.mockito.junit.MockitoJUnitRunner;
 
 /**
  * Test cases for LibreOfficeProfileManager
  *
  * @author Sayan Bhattacharya
  */
-@RunWith(MockitoJUnitRunner.class)
 class LibreOfficeProfileManagerTest
 {
     @Test

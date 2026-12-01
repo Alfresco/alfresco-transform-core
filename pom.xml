@@ -31,7 +31,7 @@
         <dependency.poi.version>5.5.1</dependency.poi.version>
         <dependency.commons-io.version>2.22.0</dependency.commons-io.version>
         <dependency.imaging.version>1.0.0-alpha6</dependency.imaging.version>
-        <dependency.tomcat.embed.version>11.0.27</dependency.tomcat.embed.version>
+        <dependency.tomcat.embed.version>11.0.29</dependency.tomcat.embed.version>
         <dependency.activemq-client.version>6.2.7</dependency.activemq-client.version>
         <dependency.guava.version>33.8.0-jre</dependency.guava.version>
         <dependency.dom4j.version>2.1.4</dependency.dom4j.version>
@@ -215,17 +215,15 @@
                 <version>1.28.0</version>
             </dependency>
 
-            <!-- temporary security fix CVE-2026-5598 / CVE-2026-0636 / CVE-2026-5588 -->
             <dependency>
                 <groupId>org.bouncycastle</groupId>
                 <artifactId>bcprov-jdk18on</artifactId>
-
             </dependency>
             <dependency>
                 <groupId>org.bouncycastle</groupId>
                 <artifactId>bcpkix-jdk18on</artifactId>
-
             </dependency>
+
             <dependency>
                 <groupId>org.apache.tomcat.embed</groupId>
                 <artifactId>tomcat-embed-core</artifactId>
