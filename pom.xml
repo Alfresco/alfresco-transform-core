@@ -10,7 +10,7 @@
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>4.1.1</version>
+        <version>4.2.0</version>
     </parent>
 
     <properties>
@@ -24,26 +24,23 @@
         <dependency.pdfbox.version>3.0.8</dependency.pdfbox.version>
         <dependency.alfresco-jodconverter-core.version>3.0.1.20</dependency.alfresco-jodconverter-core.version>
         <env.project_version>${project.version}</env.project_version>
-        <dependency.jackson2.version>2.22.3</dependency.jackson2.version>
-        <dependency.jackson.annotations.version>2.22</dependency.jackson.annotations.version>
+        <dependency.jackson2.version>2.23.0</dependency.jackson2.version>
+        <dependency.jackson.annotations.version>2.23</dependency.jackson.annotations.version>
         <dependency.jackson.version>3.2.3</dependency.jackson.version>
         <dependency.tika.version>3.3.3</dependency.tika.version>
         <dependency.poi.version>5.5.1</dependency.poi.version>
-        <dependency.bcprov.version>1.85</dependency.bcprov.version>
-        <dependency.commons-io.version>2.20.0</dependency.commons-io.version>
+        <dependency.commons-io.version>2.22.0</dependency.commons-io.version>
         <dependency.imaging.version>1.0.0-alpha6</dependency.imaging.version>
-        <dependency.tomcat.embed.version>11.0.27</dependency.tomcat.embed.version>
-        <dependency.activemq-client.version>6.2.7</dependency.activemq-client.version>
+        <dependency.tomcat.embed.version>11.0.29</dependency.tomcat.embed.version>
+        <dependency.guava.version>33.8.0-jre</dependency.guava.version>
+        <dependency.dom4j.version>2.1.4</dependency.dom4j.version>
+        <dependency.maven-artifact.version>3.10.2</dependency.maven-artifact.version>
 
         <spotless-plugin.version>2.45.0</spotless-plugin.version>
 
         <parent.core.deploy.skip>false</parent.core.deploy.skip>
         <spring-retry.version>2.0.13</spring-retry.version>
 
-        <dependency.logback-classic.version>1.6.3</dependency.logback-classic.version> <!-- Security fix for CVE-2026-19880, can be removed once Spring Boot manages logback > 15.38 -->
-        <log4j2.version>2.26.1</log4j2.version> <!-- security fix CVE-2026-49844, can be removed once Spring Boot manages log4j2 >= 2.26.1 -->
-        <dependency.guava.version>33.7.2-jre</dependency.guava.version> <!-- security fix CVE-2026-102554 (GHSA-xxph-c9ww-hj94) -->
-        <dependency.testcontainers.version>1.21.4</dependency.testcontainers.version>
     </properties>
 
     <profiles>
@@ -143,16 +140,6 @@
     <dependencyManagement>
         <dependencies>
             <dependency>
-                <groupId>ch.qos.logback</groupId>
-                <artifactId>logback-classic</artifactId>
-                <version>${dependency.logback-classic.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>ch.qos.logback</groupId>
-                <artifactId>logback-core</artifactId>
-                <version>${dependency.logback-classic.version}</version>
-            </dependency>
-            <dependency>
                 <groupId>commons-io</groupId>
                 <artifactId>commons-io</artifactId>
                 <version>${dependency.commons-io.version}</version>
@@ -160,17 +147,12 @@
             <dependency>
                 <groupId>org.dom4j</groupId>
                 <artifactId>dom4j</artifactId>
-                <version>2.1.4</version>
+                <version>${dependency.dom4j.version}</version>
             </dependency>
             <dependency>
                 <groupId>org.alfresco</groupId>
                 <artifactId>alfresco-jodconverter-core</artifactId>
                 <version>${dependency.alfresco-jodconverter-core.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>org.apache.activemq</groupId>
-                <artifactId>activemq-client</artifactId>
-                <version>${dependency.activemq-client.version}</version>
             </dependency>
             <dependency>
                 <groupId>org.apache.pdfbox</groupId>
@@ -181,6 +163,12 @@
                 <groupId>org.apache.pdfbox</groupId>
                 <artifactId>pdfbox-tools</artifactId>
                 <version>${dependency.pdfbox.version}</version>
+                <exclusions> <!--Temporary security fix CVE-2026-8763 | CVE-2026-13506 in Vulnerabilities from dependencies-->
+                    <exclusion>
+                        <groupId>org.bouncycastle</groupId>
+                        <artifactId>bcpkix-jdk18on</artifactId>
+                    </exclusion>
+                </exclusions>
             </dependency>
             <!-- https://mvnrepository.com/artifact/org.apache.commons/commons-imaging -->
             <dependency>
@@ -221,17 +209,15 @@
                 <version>1.28.0</version>
             </dependency>
 
-            <!-- temporary security fix CVE-2026-5598 / CVE-2026-0636 / CVE-2026-5588 -->
             <dependency>
                 <groupId>org.bouncycastle</groupId>
                 <artifactId>bcprov-jdk18on</artifactId>
-                <version>${dependency.bcprov.version}</version>
             </dependency>
             <dependency>
                 <groupId>org.bouncycastle</groupId>
                 <artifactId>bcpkix-jdk18on</artifactId>
-                <version>${dependency.bcprov.version}</version>
             </dependency>
+
             <dependency>
                 <groupId>org.apache.tomcat.embed</groupId>
                 <artifactId>tomcat-embed-core</artifactId>
@@ -246,11 +232,6 @@
                 <groupId>org.apache.tomcat.embed</groupId>
                 <artifactId>tomcat-embed-websocket</artifactId>
                 <version>${dependency.tomcat.embed.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>org.testcontainers</groupId>
-                <artifactId>testcontainers</artifactId>
-                <version>${dependency.testcontainers.version}</version>
             </dependency>
         </dependencies>
     </dependencyManagement>
