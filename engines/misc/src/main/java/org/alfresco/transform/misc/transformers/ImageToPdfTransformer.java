@@ -173,7 +173,8 @@ public class ImageToPdfTransformer implements CustomTransformerFileAdaptor
             // Only process if the reader class is not in the deny list
             if (!DENY_LIST.contains(reader.getClass().getName()))
             {
-                reader.setInput(imageInputStream);
+                // Metadata is unused, and malformed optional tags would fail the read
+                reader.setInput(imageInputStream, false, true);
                 return reader;
             }
         }

@@ -2,7 +2,7 @@
  * #%L
  * Alfresco Transform Core
  * %%
- * Copyright (C) 2005 - 2025 Alfresco Software Limited
+ * Copyright (C) 2005 - 2026 Alfresco Software Limited
  * %%
  * This file is part of the Alfresco software.
  * -
@@ -321,6 +321,23 @@ class ImageToPdfTransformerTest
             assertNotNull(actualPdfDocument);
             assertEquals(expectedWidth, actualPdfDocument.getPage(0).getMediaBox().getWidth(), "Pdf width");
             assertEquals(expectedHeight, actualPdfDocument.getPage(0).getMediaBox().getHeight(), "Pdf height");
+        }
+    }
+
+    @Test
+    void testTransformTiffToPDF_withMalformedDateTimeTag() throws Exception
+    {
+        // DateTime tag has 2 characters instead of 20
+        File source = loadFile("64x48-200-malformed-datetime.tif");
+
+        // when
+        transformer.transform(MIMETYPE_IMAGE_TIFF, MIMETYPE_PDF, TransformOptions.none().toMap(), source, targetFile, transformManager);
+
+        try (PDDocument actualPdfDocument = Loader.loadPDF(targetFile))
+        {
+            assertEquals(1, actualPdfDocument.getNumberOfPages(), "Number of pages");
+            assertEquals(23.0f, actualPdfDocument.getPage(0).getMediaBox().getWidth(), "Pdf width");
+            assertEquals(17.0f, actualPdfDocument.getPage(0).getMediaBox().getHeight(), "Pdf height");
         }
     }
 
