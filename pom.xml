@@ -31,7 +31,7 @@
         <dependency.poi.version>5.5.1</dependency.poi.version>
         <dependency.commons-io.version>2.22.0</dependency.commons-io.version>
         <dependency.imaging.version>1.0.0-alpha6</dependency.imaging.version>
-        <dependency.tomcat.embed.version>11.0.29</dependency.tomcat.embed.version>
+        <dependency.tomcat.embed.version>11.0.30</dependency.tomcat.embed.version>
         <dependency.guava.version>33.8.0-jre</dependency.guava.version>
         <dependency.dom4j.version>2.1.4</dependency.dom4j.version>
         <dependency.maven-artifact.version>3.10.2</dependency.maven-artifact.version>
