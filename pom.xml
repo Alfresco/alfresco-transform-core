@@ -27,8 +27,11 @@
         <dependency.jackson2.version>2.23.0</dependency.jackson2.version>
         <dependency.jackson.annotations.version>2.23</dependency.jackson.annotations.version>
         <dependency.jackson.version>3.2.3</dependency.jackson.version>
-        <dependency.tika.version>3.4.0</dependency.tika.version>
-        <dependency.poi.version>5.5.1</dependency.poi.version>
+        <dependency.tika.version>4.3.0</dependency.tika.version>
+        <dependency.poi.version>6.0.0</dependency.poi.version>
+        <!-- Override the Spring Boot managed versions with the ones Tika 4.3.0 is built against -->
+        <commons-codec.version>1.23.0</commons-codec.version>
+        <commons-lang3.version>3.22.0</commons-lang3.version>
         <dependency.commons-io.version>2.22.0</dependency.commons-io.version>
         <dependency.imaging.version>1.0.0-alpha6</dependency.imaging.version>
         <dependency.tomcat.embed.version>11.0.30</dependency.tomcat.embed.version>

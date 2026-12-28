@@ -59,8 +59,14 @@
         </dependency>
         <dependency>
             <groupId>org.apache.tika</groupId>
+            <artifactId>tika-serialization</artifactId>
+            <version>${dependency.tika.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.apache.tika</groupId>
             <artifactId>tika-parsers-standard-package</artifactId>
             <version>${dependency.tika.version}</version>
+            <type>pom</type>
             <exclusions>
                 <exclusion>
                     <groupId>xml-apis</groupId>

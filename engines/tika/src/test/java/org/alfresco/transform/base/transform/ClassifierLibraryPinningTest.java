@@ -43,7 +43,10 @@ import java.util.stream.Stream;
 import org.apache.pdfbox.Loader;
 import org.apache.poi.hwpf.HWPFDocument;
 import org.apache.poi.xwpf.usermodel.XWPFDocument;
+import org.apache.tika.exception.XMLParserLimitException;
+import org.apache.tika.io.TikaInputStream;
 import org.apache.tika.metadata.Metadata;
+import org.apache.tika.metadata.Zip;
 import org.apache.tika.parser.AutoDetectParser;
 import org.apache.tika.parser.ParseContext;
 import org.apache.tika.sax.BodyContentHandler;
@@ -52,6 +55,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.xml.sax.SAXParseException;
 
 /**
  * Pins the classifier's lists to what the real Tika, POI and PDFBox throw, so a renamed exception or reworded message fails the build.
@@ -73,14 +77,45 @@ class ClassifierLibraryPinningTest
         return Stream.of(
                 // empty source: Tika's own exception type
                 Arguments.of("an empty source", "quick.docx", truncateTo(Integer.MAX_VALUE)),
-                // OOXML zip cut short: java.util.zip
-                Arguments.of("a docx with its zip structure gone", "quick.docx", truncateTo(20)),
-                Arguments.of("an xlsx with its zip structure gone", "quick.xlsx", truncateTo(20)),
+                // (An OOXML zip cut short no longer raises from Tika 4, see damageTikaSalvages.)
                 // ODF zip end header gone
                 Arguments.of("an odt cut in half", "quick.odt", truncateTo(2)),
                 // PDFBox missing trailer, matched only by message
                 Arguments.of("a pdf cut in half", "quick.pdf", truncateTo(2)),
                 Arguments.of("a pdf with almost nothing left", "quick.pdf", truncateTo(20)));
+    }
+
+    static Stream<Arguments> damageTikaSalvages()
+    {
+        return Stream.of(
+                Arguments.of("a docx with its zip structure gone", "quick.docx", truncateTo(20)),
+                Arguments.of("an xlsx with its zip structure gone", "quick.xlsx", truncateTo(20)));
+    }
+
+    /**
+     * Tika 3 raised an exception for these, which the lists classified. Tika 4 repairs ("salvages") the zip instead, reads what it can and flags the document with {@code zip:salvaged}. The engine accepts that, so nothing reaches the classifier. If Tika goes back to raising, this fails and the lists need checking again.
+     */
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("damageTikaSalvages")
+    void testTikaSalvagesAnOoxmlZipCutShort(String description, String file, Damager damager) throws Exception
+    {
+        Metadata metadata = new Metadata();
+
+        new AutoDetectParser().parse(TikaInputStream.get(damager.damage(read(file))), new BodyContentHandler(-1),
+                metadata, new ParseContext());
+
+        assertEquals(Boolean.TRUE, metadata.getBoolean(Zip.SALVAGED),
+                () -> description + " was read without being flagged as salvaged.");
+    }
+
+    /** Tika 4 reports an OOXML part over an XML parser limit with its own exception (TIKA-5092). */
+    @Test
+    void testTikaXmlParserLimitIsStillRecognised()
+    {
+        Throwable raised = new XMLParserLimitException(new SAXParseException("Maximum element depth exceeded", null));
+
+        assertEquals(UNPROCESSABLE_ENTITY, classifier.classify(raised),
+                () -> "An XML parser limit is no longer recognised by the classification lists." + describe(raised));
     }
 
     @ParameterizedTest(name = "{0} with malformed {1}")
@@ -188,7 +223,7 @@ class ClassifierLibraryPinningTest
 
     private static Throwable parseExpectingFailure(byte[] bytes)
     {
-        return expectFailure(() -> new AutoDetectParser().parse(new ByteArrayInputStream(bytes),
+        return expectFailure(() -> new AutoDetectParser().parse(TikaInputStream.get(bytes),
                 new BodyContentHandler(-1), new Metadata(), new ParseContext()));
     }
 

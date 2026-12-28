@@ -27,8 +27,14 @@
 package org.alfresco.transform.tika.metadata.extractors;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertSame;
+
+import java.util.Set;
 
 import org.junit.jupiter.api.Test;
+
+import org.alfresco.transform.tika.parsers.ExifToolParser;
 
 public class IPTCMetadataExtractorTest
 {
@@ -43,5 +49,25 @@ public class IPTCMetadataExtractorTest
                 "1901-02-01T00:00:00.000Z", "1901-02-01T00:00+00:00", "1901-02-01T00:00+00:00"};
 
         assertArrayEquals(expected, extractor.iptcToIso8601DateStrings(testStrings));
+    }
+
+    @Test
+    public void testARequestWithinTheDefaultMappingSharesTheDefaultParser()
+    {
+        ExifToolParser defaultParser = extractor.getParser(Set.of());
+
+        assertSame(defaultParser, extractor.getParser(Set.of("XMP-dc:Creator")));
+        assertSame(defaultParser, extractor.getParser(Set.of()));
+    }
+
+    @Test
+    public void testARequestWithItsOwnTagsGetsItsOwnParserOnce()
+    {
+        Set<String> requestKeys = Set.of("XMP-dc:Creator", "XMP-custom:NotInTheDefaultMapping");
+
+        ExifToolParser requestParser = extractor.getParser(requestKeys);
+
+        assertNotSame(extractor.getParser(Set.of()), requestParser);
+        assertSame(requestParser, extractor.getParser(Set.of("XMP-custom:NotInTheDefaultMapping", "XMP-dc:Creator")));
     }
 }

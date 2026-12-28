@@ -27,6 +27,12 @@
 package org.alfresco.transform.tika.parsers;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import org.junit.jupiter.api.Test;
 
@@ -58,4 +64,50 @@ public class ExifToolParserTest
 
     }
 
+    @Test
+    public void testTheSeparatorIsTakenFromTheJsonConfig()
+    {
+        assertEquals("|||", exifToolParser.getSeparator());
+    }
+
+    @Test
+    public void testThePropertyCommandIsConvertedToTheExternalParserCommandLine()
+    {
+        // The arguments of the transform.core.tika.exifTool.unixOS property, as RuntimeExec splits them
+        List<String> commandLine = ExifToolParser.toTikaCommandLine(
+                "env", "FOO=${OUTPUT}", "exiftool", "-args", "-G1", "-sep", "\"|||\"", "${INPUT}");
+
+        assertEquals(List.of("exiftool", "-args", "-G1", "-sep", "|||", "${INPUT_FILE}"), commandLine);
+    }
+
+    @Test
+    public void testACommandWithoutTheOutputPrefixKeepsItsArguments()
+    {
+        List<String> commandLine = ExifToolParser.toTikaCommandLine("exiftool", "-args", "-G1", "${INPUT}");
+
+        assertEquals(List.of("exiftool", "-args", "-G1", "${INPUT_FILE}"), commandLine);
+    }
+
+    @Test
+    public void testTheCapturePatternTakesTheValueOfItsOwnTagOnly()
+    {
+        Pattern creator = Pattern.compile(ExifToolParser.capturePattern("XMP-dc:Creator"));
+
+        Matcher match = creator.matcher("-XMP-dc:Creator=John Smith|||Jane Doe");
+        assertTrue(match.find());
+        assertEquals("John Smith|||Jane Doe", match.group(1));
+
+        assertFalse(creator.matcher("-XMP-dc:CreatorTool=Camera").find());
+        assertFalse(creator.matcher("-IFD0:Make=Canon").find());
+    }
+
+    @Test
+    public void testTheCapturePatternTreatsTheTagLiterally()
+    {
+        // The tag is quoted, so its dots and brackets are not read as regex syntax
+        Pattern tag = Pattern.compile(ExifToolParser.capturePattern("XMP-x.y:Tag(1)"));
+
+        assertTrue(tag.matcher("-XMP-x.y:Tag(1)=value").find());
+        assertFalse(tag.matcher("-XMP-xzy:Tag1=value").find());
+    }
 }

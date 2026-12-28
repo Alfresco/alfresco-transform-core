@@ -43,7 +43,6 @@ import java.io.OutputStream;
 import java.io.OutputStreamWriter;
 import java.io.UnsupportedEncodingException;
 import java.io.Writer;
-import java.net.URL;
 import java.util.List;
 import java.util.Objects;
 import java.util.regex.Pattern;
@@ -55,15 +54,19 @@ import javax.xml.transform.sax.TransformerHandler;
 import javax.xml.transform.stream.StreamResult;
 
 import com.google.common.collect.ImmutableList;
-import org.apache.tika.config.TikaConfig;
+import org.apache.tika.config.loader.TikaJsonConfig;
+import org.apache.tika.config.loader.TikaLoader;
 import org.apache.tika.exception.TikaException;
 import org.apache.tika.extractor.DocumentSelector;
+import org.apache.tika.io.TikaInputStream;
+import org.apache.tika.metadata.HttpHeaders;
 import org.apache.tika.metadata.Metadata;
-import org.apache.tika.parser.AutoDetectParser;
+import org.apache.tika.metadata.Zip;
 import org.apache.tika.parser.EmptyParser;
 import org.apache.tika.parser.ParseContext;
 import org.apache.tika.parser.Parser;
 import org.apache.tika.parser.microsoft.OfficeParser;
+import org.apache.tika.parser.microsoft.OfficeParserConfig;
 import org.apache.tika.parser.microsoft.ooxml.OOXMLParser;
 import org.apache.tika.parser.pdf.PDFParser;
 import org.apache.tika.parser.pdf.PDFParserConfig;
@@ -71,6 +74,7 @@ import org.apache.tika.parser.pkg.PackageParser;
 import org.apache.tika.sax.BodyContentHandler;
 import org.apache.tika.sax.ExpandedTitleContentHandler;
 import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 import org.xml.sax.Attributes;
 import org.xml.sax.ContentHandler;
@@ -81,6 +85,8 @@ import org.alfresco.transform.tika.parsers.TikaOfficeDetectParser;
 @Component
 public class Tika
 {
+    private static final Logger logger = LoggerFactory.getLogger(Tika.class);
+
     public static final String ARCHIVE = "Archive";
     public static final String OUTLOOK_MSG = "OutlookMsg";
     public static final String PDF_BOX = "PdfBox";
@@ -110,11 +116,21 @@ public class Tika
 
     public static final Parser packageParser = new PackageParser();
     public static final Parser pdfParser = new PDFParser();
-    public static final Parser officeParser = new OfficeParser();
+    public static final Parser officeParser = new OfficeParser(officeParserConfig());
     public final Parser autoDetectParser;
     public static final Parser ooXmlParser = new OOXMLParser();
     public static final Parser tikaOfficeDetectParser = new TikaOfficeDetectParser();
     public final PDFParserConfig pdfParserConfig = new PDFParserConfig();
+
+    /**
+     * Tika 4 only writes the selected headers of an Outlook message (such as its Recipients) into the body if the OfficeParser is configured to, and the configuration is given to the parser's constructor.
+     */
+    private static OfficeParserConfig officeParserConfig()
+    {
+        OfficeParserConfig config = new OfficeParserConfig();
+        config.setWriteSelectHeadersInBody(true);
+        return config;
+    }
 
     public static final DocumentSelector pdfBoxEmbededDocumentSelector = new DocumentSelector() {
         private final List<String> disabledMediaTypes = ImmutableList.of(MIMETYPE_IMAGE_JPEG,
@@ -123,7 +139,7 @@ public class Tika
         @Override
         public boolean select(Metadata metadata)
         {
-            String contentType = metadata.get(Metadata.CONTENT_TYPE);
+            String contentType = metadata.get(HttpHeaders.CONTENT_TYPE);
             if (contentType == null || contentType.equals("") || disabledMediaTypes == null)
             {
                 return true;
@@ -132,30 +148,38 @@ public class Tika
         }
     };
 
+    private static final String TIKA_CONFIG = "tika-config.json";
+
     public Tika() throws TikaException, IOException, SAXException
     {
-        TikaConfig tikaConfig = readTikaConfig();
-        autoDetectParser = new AutoDetectParser(tikaConfig);
+        TikaLoader tikaLoader = getTikaLoader();
+        autoDetectParser = tikaLoader.loadAutoDetectParser();
     }
 
-    public static TikaConfig readTikaConfig(Logger logger)
+    public static TikaLoader getTikaLoader(Logger logger)
     {
         try
         {
-            return readTikaConfig();
+            return getTikaLoader();
         }
         catch (Exception e)
         {
-            logger.error("Failed to read tika-config.xml", e);
-            return null;
+            logger.error("Failed to read " + TIKA_CONFIG, e);
+            throw new IllegalStateException("Failed to read " + TIKA_CONFIG, e);
         }
     }
 
-    private static TikaConfig readTikaConfig() throws TikaException, IOException, SAXException
+    private static TikaLoader getTikaLoader() throws TikaException, IOException, SAXException
     {
         ClassLoader classLoader = Tika.class.getClassLoader();
-        URL tikaConfigXml = classLoader.getResource("tika-config.xml");
-        return new TikaConfig(tikaConfigXml);
+        try (InputStream config = classLoader.getResourceAsStream(TIKA_CONFIG))
+        {
+            if (config == null)
+            {
+                throw new IOException(TIKA_CONFIG + " not found on the classpath");
+            }
+            return TikaLoader.load(TikaJsonConfig.load(config), classLoader);
+        }
     }
 
     // Extracts parameters form args
@@ -234,7 +258,8 @@ public class Tika
                     notExtractBookmarksText);
             ContentHandler handler = getContentHandler(targetMimetype, ow);
 
-            parser.parse(inputStream, handler, metadata, context);
+            parser.parse(TikaInputStream.get(inputStream), handler, metadata, context);
+            logSalvagedZip(metadata);
         }
         catch (UnsupportedEncodingException e)
         {
@@ -249,6 +274,17 @@ public class Tika
         {
             // Not classified here: could be the document, the output or the download; the classifier reads the message.
             throw new IllegalStateException(e.getMessage(), e);
+        }
+    }
+
+    /**
+     * Tika 4 repairs ("salvages") a damaged zip based document, such as a truncated docx, and returns the text it could read, which may be partial or empty. The transform is a success, as agreed in the review of PR 1412. The repair is logged so a damaged source can still be traced.
+     */
+    private static void logSalvagedZip(Metadata metadata)
+    {
+        if (Boolean.TRUE.equals(metadata.getBoolean(Zip.SALVAGED)) && logger.isWarnEnabled())
+        {
+            logger.warn("The source is a damaged zip based document. Tika repaired it, so the text may be partial or empty.");
         }
     }
 

@@ -41,6 +41,8 @@ transform:
         - InvalidZipException
         # XML content that is not well formed
         - SAXParseException
+        # Tika 4: an XML part over one of the XML parser limits (it wraps the SAXParseException)
+        - XMLParserLimitException
         # Apache Commons Imaging (ImageReadException is the pre-1.0.0-alpha6 name; ImagingFormatException is a runtime exception)
         - ImageReadException
         - ImagingException

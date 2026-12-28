@@ -32,6 +32,7 @@ import java.io.Serializable;
 import java.util.Arrays;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -56,7 +57,9 @@ public class IPTCMetadataExtractor extends AbstractTikaMetadataExtractorEmbeddor
 
     private static final Pattern YEAR_IPTC = Pattern.compile("(\\d{4}[:|-]\\d{2}[:|-]\\d{2})");
 
-    private ExifToolParser parser;
+    // One parser per set of captured ExifTool tags. Creating one runs ExifTool's install check, so they are reused.
+    // The sets come from the default mapping and from the mappings clients send, so there are only a few.
+    private final Map<Set<String>, ExifToolParser> parsers = new ConcurrentHashMap<>();
     private RuntimeExec exifRuntimeExec;
 
     public IPTCMetadataExtractor(RuntimeExec exifRuntimeExec)
@@ -68,11 +71,17 @@ public class IPTCMetadataExtractor extends AbstractTikaMetadataExtractorEmbeddor
     @Override
     protected Parser getParser()
     {
-        if (this.parser == null)
-        {
-            this.parser = new ExifToolParser(exifRuntimeExec);
-        }
-        return this.parser;
+        return getParser(getExtractMapping().keySet());
+    }
+
+    /**
+     * @return a parser that captures the ExifTool tags of the default mapping, or of the request's mapping if it has tags the default does not.
+     */
+    ExifToolParser getParser(Set<String> requestKeys)
+    {
+        Set<String> defaultKeys = getDefaultExtractMapping().keySet();
+        Set<String> keys = defaultKeys.containsAll(requestKeys) ? defaultKeys : requestKeys;
+        return parsers.computeIfAbsent(Set.copyOf(keys), tags -> new ExifToolParser(exifRuntimeExec, tags));
     }
 
     /**
