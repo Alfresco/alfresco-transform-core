@@ -20,16 +20,23 @@ The XML files are still in the jar, each with a comment that marks it as depreca
 does not load them, and they will be removed in a future release. Do not change them: edit the
 JSON files.
 
-`tika-config.json` lists the same parsers in the same order as `tika-config.xml`.
+`tika-config.json` lists the same parsers in the same order as `tika-config.xml`, plus one
+`office-parser` entry.
 
 ```json
 {
   "parsers": [
     { "package-parser": { "_mime-include": ["application/vnd.apple.keynote.13"] } },
-    { "default-parser": {} }
+    { "office-parser": { "writeSelectHeadersInBody": true } },
+    { "default-parser": { "exclude": ["office-parser"] } }
   ]
 }
 ```
+
+The `office-parser` entry makes Outlook messages read through the default parsers, such as a
+`.msg` inside an archive, keep their From, To, Cc and Recipients block. It is excluded from the
+default parser so it is not loaded twice. It does not change which parser reads any type:
+`TikaConfigTest` compares every type with the same config without the entry.
 
 The ATS-816 package parser entry has no effect, and it had none with Tika 3.x either. When
 several parsers claim a type, the one listed last wins. The default parser comes last and
@@ -86,6 +93,8 @@ deprecated copy in the jar. Convert it to JSON:
   `tika-config.xml`, it writes `"package-parser": {}` and loses the
   `application/vnd.apple.keynote.13` restriction. Add each `<mime>` value back by hand as
   `"_mime-include": [...]` under its parser, and compare the result with your XML.
+  Then add the `office-parser` entry and its `exclude` from `tika-config.json`, or messages
+  inside archives lose their headers.
 * For `exiftool-parser.xml`, copy `exiftool-config.json` and change `commandLine`,
   `supportedTypes` or the limits. Add the tags to capture to your
   `IPTCMetadataExtractor_metadata_extract.properties` mapping, not to the JSON.
@@ -101,7 +110,7 @@ and the [external parser configuration](https://tika.apache.org/docs/4.2.x/confi
 | OOXML part over an XML parser limit | Partial text was returned. | Fails with `XMLParserLimitException` (TIKA-5092). It is classified as 422. |
 | `cm:author` of an image with several XMP creators | All creators, for example `John Smith, Jane Doe`. | Unchanged. Tika 4 only leaves the first creator in `dc:creator`, so the engine reads the full list from `xmp:dc:creator`. |
 | `cm:created` of an image with both EXIF and XMP dates | The EXIF date, for example `2013-08-01T16:24:50`. | The XMP create date in UTC, for example `2012-06-22T16:30:05Z`. Tika 4 reads XMP first and has no setting to change this. |
-| Outlook `.msg` text | The From, To, Cc and Recipients block was written before the body. | Unchanged, also for a message inside an archive transformed with `includeContents`. Every transform sets `writeSelectHeadersInBody` in its Office parser configuration. There are more blank lines between the headers and the body. |
+| Outlook `.msg` text | The From, To, Cc and Recipients block was written before the body. | Unchanged, also for a message inside an archive transformed with `includeContents`. `writeSelectHeadersInBody` is set on the Office parser that the engine creates and on the `office-parser` entry in `tika-config.json`. There are more blank lines between the headers and the body. |
 | Tika housekeeping metadata | Copied as raw metadata. | Keys that start with `tk:` or `X-TIKA:` are skipped. Tika 4 does not allow them to be read as properties, and they are not document metadata. |
 
 ### Damaged docx, xlsx and pptx

@@ -26,17 +26,25 @@
  */
 package org.alfresco.transform.tika.transformers;
 
+import static java.nio.charset.StandardCharsets.UTF_8;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.ByteArrayInputStream;
 import java.util.Map;
 
+import org.apache.tika.config.loader.TikaJsonConfig;
+import org.apache.tika.config.loader.TikaLoader;
 import org.apache.tika.mime.MediaType;
 import org.apache.tika.parser.CompositeParser;
 import org.apache.tika.parser.ParseContext;
 import org.apache.tika.parser.Parser;
 import org.apache.tika.parser.ParserDecorator;
 import org.apache.tika.parser.iwork.iwana.IWork13PackageParser;
+import org.apache.tika.parser.microsoft.OfficeParser;
 import org.apache.tika.parser.pdf.PDFParser;
 import org.junit.jupiter.api.Test;
 import org.slf4j.LoggerFactory;
@@ -64,10 +72,41 @@ class TikaConfigTest
         assertInstanceOf(PDFParser.class, parserFor("application/pdf"));
     }
 
-    /** @return the parser that reads {@code mediaType}, looking inside decorators and nested composites such as the DefaultParser. */
+    /** Messages inside an archive are read by this OfficeParser, so it must write their selected headers, such as the Recipients, into the text. */
+    @Test
+    void testTheOfficeParserWritesMessageHeaders()
+    {
+        OfficeParser officeParser = assertInstanceOf(OfficeParser.class, parserFor("application/vnd.ms-outlook"));
+
+        assertTrue(officeParser.getDefaultConfig().isWriteSelectHeadersInBody());
+    }
+
+    /** Configuring the OfficeParser on its own must not change which parser reads any type. */
+    @Test
+    void testTheOfficeParserEntryChangesNoParserChoice() throws Exception
+    {
+        Map<MediaType, Parser> withoutOfficeEntry = parsersByType(TikaLoader.load(TikaJsonConfig.load(new ByteArrayInputStream(
+                "{\"parsers\":[{\"package-parser\":{\"_mime-include\":[\"application/vnd.apple.keynote.13\"]}},{\"default-parser\":{}}]}"
+                        .getBytes(UTF_8))),
+                getClass().getClassLoader()));
+
+        assertEquals(withoutOfficeEntry.keySet(), parsers.keySet());
+        for (MediaType type : parsers.keySet())
+        {
+            assertEquals(parserFor(withoutOfficeEntry, type).getClass(), parserFor(parsers, type).getClass(),
+                    () -> "A different parser reads " + type);
+        }
+    }
+
     private Parser parserFor(String mediaType)
     {
-        MediaType type = MediaType.parse(mediaType);
+        return parserFor(parsers, MediaType.parse(mediaType));
+    }
+
+    /** @return the parser that reads {@code type}, looking inside decorators and nested composites such as the DefaultParser. */
+    private static Parser parserFor(Map<MediaType, Parser> parsers, MediaType type)
+    {
+        String mediaType = type.toString();
         Parser parser = parsers.get(type);
         assertNotNull(parser, "No parser is configured for " + mediaType);
         while (true)
@@ -90,10 +129,14 @@ class TikaConfigTest
 
     private static Map<MediaType, Parser> parsersByType()
     {
+        return parsersByType(Tika.getTikaLoader(LoggerFactory.getLogger(TikaConfigTest.class)));
+    }
+
+    private static Map<MediaType, Parser> parsersByType(TikaLoader loader)
+    {
         try
         {
-            Parser parser = Tika.getTikaLoader(LoggerFactory.getLogger(TikaConfigTest.class)).loadParsers();
-            return assertInstanceOf(CompositeParser.class, parser).getParsers(new ParseContext());
+            return assertInstanceOf(CompositeParser.class, loader.loadParsers()).getParsers(new ParseContext());
         }
         catch (Exception e)
         {

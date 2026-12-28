@@ -8,7 +8,16 @@
       }
     },
     {
-      "default-parser": {}
+      "office-parser": {
+        "writeSelectHeadersInBody": true
+      }
+    },
+    {
+      "default-parser": {
+        "exclude": [
+          "office-parser"
+        ]
+      }
     }
   ]
 }

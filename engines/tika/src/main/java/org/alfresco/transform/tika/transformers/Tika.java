@@ -127,7 +127,7 @@ public class Tika
     public final PDFParserConfig pdfParserConfig = new PDFParserConfig();
 
     /**
-     * Tika 4 only writes the selected headers of an Outlook message (such as its Recipients) into the body if the OfficeParser is configured to. The configuration is given to {@link #officeParser}'s constructor and to the ParseContext of every transform.
+     * Tika 4 only writes the selected headers of an Outlook message (such as its Recipients) into the body if the OfficeParser is configured to. The configuration is given to {@link #officeParser}'s constructor. The OfficeParser inside {@link #autoDetectParser}, which reads messages inside an archive, is configured the same way in {@code tika-config.json}.
      */
     private static OfficeParserConfig officeParserConfig()
     {
@@ -443,9 +443,6 @@ public class Tika
             Boolean includeContents, Boolean notExtractBookmarksText)
     {
         ParseContext context = new ParseContext();
-
-        // Also reaches the OfficeParser inside the auto detect parser, which reads embedded messages, such as those in an archive
-        context.set(OfficeParserConfig.class, officeParserConfig());
 
         if (documentSelector != null)
         {
