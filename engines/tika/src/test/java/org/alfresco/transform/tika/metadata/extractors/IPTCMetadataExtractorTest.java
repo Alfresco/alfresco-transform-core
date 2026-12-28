@@ -27,19 +27,35 @@
 package org.alfresco.transform.tika.metadata.extractors;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import static org.alfresco.transform.common.Mimetype.MIMETYPE_IMAGE_JPEG;
+import static org.alfresco.transform.common.Mimetype.MIMETYPE_METADATA_EXTRACT;
+
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Map;
 import java.util.Set;
 
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.DisabledOnOs;
+import org.junit.jupiter.api.condition.OS;
+import org.junit.jupiter.api.io.TempDir;
 
+import org.alfresco.transform.base.executors.RuntimeExec;
 import org.alfresco.transform.tika.parsers.ExifToolParser;
+import org.alfresco.transform.tika.parsers.StandInExifTool;
 
 public class IPTCMetadataExtractorTest
 {
-    IPTCMetadataExtractor extractor = new IPTCMetadataExtractor(null);
+    IPTCMetadataExtractor extractor = new IPTCMetadataExtractor((RuntimeExec) null);
 
     @Test
     public void testIptcToIso8601DateStrings()
@@ -92,5 +108,33 @@ public class IPTCMetadataExtractorTest
         assertTrue(extractor.requestParserCount() <= IPTCMetadataExtractor.MAX_REQUEST_PARSERS,
                 () -> extractor.requestParserCount() + " request parsers are kept");
         assertSame(defaultParser, extractor.getParser(Set.of()), "The default parser was dropped");
+    }
+
+    /**
+     * Two requests on one extractor, each mapping an ExifTool tag that the default mapping does not have. Each must get the value of its own tag and not the other's, which fails if a request's tags are not captured or another request's parser is used.
+     */
+    @Test
+    @DisabledOnOs(value = OS.WINDOWS, disabledReason = "The stand-in for ExifTool is a shell script")
+    public void testEachRequestGetsTheValueOfItsOwnTag(@TempDir Path dir) throws Exception
+    {
+        Path script = dir.resolve("exiftool.sh");
+        Files.writeString(script, "printf '%s\\n' '-XMP-dc:Publisher=Quick Publishing' '-XMP-xmp:Rating=4'\n");
+        IPTCMetadataExtractor standIn = new IPTCMetadataExtractor(tags -> StandInExifTool.parser(script, tags));
+
+        assertEquals(Map.of("cm:publisher", "Quick Publishing"),
+                extract(standIn, "{\"XMP-dc:Publisher\": [\"cm:publisher\"]}"));
+        assertEquals(Map.of("cm:rating", "4"),
+                extract(standIn, "{\"XMP-xmp:Rating\": [\"cm:rating\"]}"));
+    }
+
+    private static Map<String, Object> extract(IPTCMetadataExtractor extractor, String extractMapping) throws Exception
+    {
+        ByteArrayOutputStream metadata = new ByteArrayOutputStream();
+        try (InputStream image = IPTCMetadataExtractorTest.class.getClassLoader().getResourceAsStream("quickIPTC-EXT.jpg"))
+        {
+            extractor.transform(MIMETYPE_IMAGE_JPEG, image, MIMETYPE_METADATA_EXTRACT, metadata,
+                    Map.of("extractMapping", extractMapping), null);
+        }
+        return new ObjectMapper().readValue(metadata.toByteArray(), new TypeReference<>() {});
     }
 }

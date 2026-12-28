@@ -130,8 +130,10 @@ class TikaFailureClassificationTest
 
         // Proves the success comes from the repair, so a test document that stops being damaged is noticed
         Metadata metadata = new Metadata();
-        new AutoDetectParser().parse(TikaInputStream.get(damaged), new BodyContentHandler(-1), metadata,
-                new ParseContext());
+        try (TikaInputStream stream = TikaInputStream.get(damaged))
+        {
+            new AutoDetectParser().parse(stream, new BodyContentHandler(-1), metadata, new ParseContext());
+        }
         assertEquals(Boolean.TRUE, metadata.getBoolean(Zip.SALVAGED),
                 () -> name + " " + damage + " was read without Tika flagging it as salvaged");
     }

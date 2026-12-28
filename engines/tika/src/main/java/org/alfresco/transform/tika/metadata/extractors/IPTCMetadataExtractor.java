@@ -32,6 +32,7 @@ import java.io.Serializable;
 import java.util.Arrays;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -45,6 +46,7 @@ import org.apache.tika.metadata.Metadata;
 import org.apache.tika.parser.Parser;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import org.alfresco.transform.base.executors.RuntimeExec;
@@ -68,13 +70,23 @@ public class IPTCMetadataExtractor extends AbstractTikaMetadataExtractorEmbeddor
     private final Supplier<ExifToolParser> defaultParser;
     private final LoadingCache<Set<String>, ExifToolParser> requestParsers;
 
+    @Autowired
     public IPTCMetadataExtractor(RuntimeExec exifRuntimeExec)
     {
+        this(tags -> new ExifToolParser(exifRuntimeExec, tags));
+    }
+
+    /**
+     * @param parserFactory
+     *            creates the parser that captures a set of ExifTool tags. Tests pass one that runs a stand-in for ExifTool.
+     */
+    IPTCMetadataExtractor(Function<Set<String>, ExifToolParser> parserFactory)
+    {
         super(EXTRACTOR, logger);
-        defaultParser = Suppliers.memoize(() -> new ExifToolParser(exifRuntimeExec, getDefaultExtractMapping().keySet()));
+        defaultParser = Suppliers.memoize(() -> parserFactory.apply(getDefaultExtractMapping().keySet()));
         requestParsers = CacheBuilder.newBuilder()
                 .maximumSize(MAX_REQUEST_PARSERS)
-                .build(CacheLoader.from(tags -> new ExifToolParser(exifRuntimeExec, tags)));
+                .build(CacheLoader.from(parserFactory::apply));
     }
 
     @Override

@@ -101,8 +101,10 @@ class ClassifierLibraryPinningTest
     {
         Metadata metadata = new Metadata();
 
-        new AutoDetectParser().parse(TikaInputStream.get(damager.damage(read(file))), new BodyContentHandler(-1),
-                metadata, new ParseContext());
+        try (TikaInputStream stream = TikaInputStream.get(damager.damage(read(file))))
+        {
+            new AutoDetectParser().parse(stream, new BodyContentHandler(-1), metadata, new ParseContext());
+        }
 
         assertEquals(Boolean.TRUE, metadata.getBoolean(Zip.SALVAGED),
                 () -> description + " was read without being flagged as salvaged.");
@@ -223,8 +225,12 @@ class ClassifierLibraryPinningTest
 
     private static Throwable parseExpectingFailure(byte[] bytes)
     {
-        return expectFailure(() -> new AutoDetectParser().parse(TikaInputStream.get(bytes),
-                new BodyContentHandler(-1), new Metadata(), new ParseContext()));
+        return expectFailure(() -> {
+            try (TikaInputStream stream = TikaInputStream.get(bytes))
+            {
+                new AutoDetectParser().parse(stream, new BodyContentHandler(-1), new Metadata(), new ParseContext());
+            }
+        });
     }
 
     private static Throwable expectFailure(FailingCall call)
