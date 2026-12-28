@@ -109,6 +109,7 @@ public class ExifToolParser implements Parser
     /**
      * For tests: {@code customiser} may change the external-parser definition read from {@code exiftool-config.json} before Tika loads it.
      */
+    @SuppressWarnings("PMD.InvalidLogMessageFormat") // SLF4J logs the trailing exception with its stack trace; PMD does not see the multi-catch variable as one.
     ExifToolParser(RuntimeExec exifRuntimeExec, Collection<String> metadataKeys, Consumer<ObjectNode> customiser)
     {
         Parser parser = null;

@@ -73,6 +73,13 @@ public class IPTCMetadataExtractorTest
     }
 
     @Test
+    public void testWithoutARequestTheDefaultParserIsUsed()
+    {
+        // No request has set a mapping, as when extractMetadata is called directly
+        assertSame(extractor.getParser(Set.of()), extractor.getParser());
+    }
+
+    @Test
     public void testOnlyAFewRequestParsersAreKept()
     {
         ExifToolParser defaultParser = extractor.getParser(Set.of());
