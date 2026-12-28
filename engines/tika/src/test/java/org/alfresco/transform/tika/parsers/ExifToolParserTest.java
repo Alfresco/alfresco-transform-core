@@ -30,6 +30,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import java.io.InputStream;
 import java.util.List;
@@ -45,6 +47,8 @@ import org.apache.tika.parser.ParseContext;
 import org.apache.tika.sax.BodyContentHandler;
 import org.junit.jupiter.api.Test;
 
+import org.alfresco.transform.base.executors.RuntimeExec;
+
 public class ExifToolParserTest
 {
 
@@ -53,24 +57,30 @@ public class ExifToolParserTest
     @Test
     public void testFindSeparator()
     {
+        assertEquals("|||", ExifToolParser.findSeparator(List.of("exiftool", "-args", "-G1", "-sep", "|||", "${INPUT_FILE}")));
+        assertEquals("Test something bonkers 112!£$%^£$^",
+                ExifToolParser.findSeparator(List.of("exiftool", "-sep", "Test something bonkers 112!£$%^£$^")));
+        assertEquals(ExifToolParser.DEFAULT_SEPARATOR, ExifToolParser.findSeparator(List.of("exiftool", "-args", "${INPUT_FILE}")));
+        // -sep with nothing after it
+        assertEquals(ExifToolParser.DEFAULT_SEPARATOR, ExifToolParser.findSeparator(List.of("exiftool", "-sep")));
+    }
 
-        String testCommand = "env FOO=${OUTPUT} exiftool -args -G1 " + ExifToolParser.SEPARATOR_SETTING
-                + " \"|||\" ${INPUT}";
-        String expected = "|||";
-        String actual = exifToolParser.findSeparator(testCommand);
-        assertEquals(expected, actual);
+    @Test
+    public void testASeparatorAtTheEndOfThePropertyCommandIsFound()
+    {
+        RuntimeExec exec = mock(RuntimeExec.class);
+        when(exec.getCommand()).thenReturn(new String[]{"exiftool", "-args", "-G1", "${INPUT}", "-sep", "\"|||\""});
 
-        expected = "TESTWITHOUTQUOTES";
-        testCommand = "nothing matters until the " + ExifToolParser.SEPARATOR_SETTING + " " + expected
-                + " now all this extra should be ignored";
-        actual = exifToolParser.findSeparator(testCommand);
-        assertEquals(expected, actual);
+        assertEquals("|||", new ExifToolParser(exec, Set.of()).getSeparator());
+    }
 
-        expected = "Test something bonkers 112!£$%^£$^";
-        testCommand = ExifToolParser.SEPARATOR_SETTING + " \"" + expected + "\"";
-        actual = exifToolParser.findSeparator(testCommand);
-        assertEquals(expected, actual);
+    @Test
+    public void testEnvIsKeptWhenItStillSetsAVariable()
+    {
+        List<String> commandLine = ExifToolParser.toTikaCommandLine(
+                "env", "LANG=C", "FOO=${OUTPUT}", "exiftool", "-args", "${INPUT}");
 
+        assertEquals(List.of("env", "LANG=C", "exiftool", "-args", "${INPUT_FILE}"), commandLine);
     }
 
     @Test

@@ -58,7 +58,10 @@ every tag ExifTool printed, but only mapped tags ever reached the repository.
 
 The `transform.core.tika.exifTool.windowsOS` and `transform.core.tika.exifTool.unixOS`
 properties still override the command. `${INPUT}` is converted to Tika's `${INPUT_FILE}`, and
-the old `env FOO=${OUTPUT}` prefix is dropped, as Tika 4 does not need it.
+any argument with `${OUTPUT}`, such as `FOO=${OUTPUT}`, is dropped, as Tika 4 does not need it.
+A leading `env` is dropped with it, unless it still sets another variable or has an option, as in
+`env LANG=C FOO=${OUTPUT} exiftool ...`. The `-sep` value is read from the command, wherever it
+appears.
 
 If ExifTool is not installed, the engine logs an error and IPTC extraction falls back to Tika's
 own image parsers, as before. This only works because the image types are listed under
@@ -98,7 +101,7 @@ and the [external parser configuration](https://tika.apache.org/docs/4.2.x/confi
 | OOXML part over an XML parser limit | Partial text was returned. | Fails with `XMLParserLimitException` (TIKA-5092). It is classified as 422. |
 | `cm:author` of an image with several XMP creators | All creators, for example `John Smith, Jane Doe`. | Unchanged. Tika 4 only leaves the first creator in `dc:creator`, so the engine reads the full list from `xmp:dc:creator`. |
 | `cm:created` of an image with both EXIF and XMP dates | The EXIF date, for example `2013-08-01T16:24:50`. | The XMP create date in UTC, for example `2012-06-22T16:30:05Z`. Tika 4 reads XMP first and has no setting to change this. |
-| Outlook `.msg` text | The From, To, Cc and Recipients block was written before the body. | Unchanged. The Office parser is created with `writeSelectHeadersInBody` set. There are more blank lines between the headers and the body. |
+| Outlook `.msg` text | The From, To, Cc and Recipients block was written before the body. | Unchanged, also for a message inside an archive transformed with `includeContents`. Every transform sets `writeSelectHeadersInBody` in its Office parser configuration. There are more blank lines between the headers and the body. |
 | Tika housekeeping metadata | Copied as raw metadata. | Keys that start with `tk:` or `X-TIKA:` are skipped. Tika 4 does not allow them to be read as properties, and they are not document metadata. |
 
 ### Damaged docx, xlsx and pptx

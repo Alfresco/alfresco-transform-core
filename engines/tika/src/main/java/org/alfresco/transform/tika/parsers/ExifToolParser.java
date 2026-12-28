@@ -141,7 +141,7 @@ public class ExifToolParser implements Parser
             List<String> commandLine = new ArrayList<>();
             externalParser.get("commandLine").forEach(arg -> commandLine.add(arg.asText()));
             logger.debug("Command to be executed: {}", String.join(" ", commandLine));
-            setSeparator(findSeparator(String.join(" ", commandLine)));
+            setSeparator(findSeparator(commandLine));
 
             for (String key : metadataKeys)
             {
@@ -167,14 +167,14 @@ public class ExifToolParser implements Parser
     }
 
     /**
-     * Converts a command from the {@code transform.core.tika.exifTool.*} properties into the arguments of Tika's external-parser. The input file token is renamed, and the {@code env FOO=${OUTPUT}} prefix is dropped, as it only existed to make the old ExternalParser create an output file that was never used.
+     * Converts a command from the {@code transform.core.tika.exifTool.*} properties into the arguments of Tika's external-parser. The input file token is renamed, and an argument with {@code ${OUTPUT}}, such as {@code FOO=${OUTPUT}}, is dropped, as it only existed to make the old ExternalParser create an output file that was never used. A leading {@code env} is dropped too, unless it still sets a variable or has an option.
      */
     static List<String> toTikaCommandLine(String... command)
     {
         List<String> commandLine = new ArrayList<>();
         for (String arg : command)
         {
-            if (!arg.equals("env") && !arg.contains(COMMAND_OUTPUT_TOKEN))
+            if (!arg.contains(COMMAND_OUTPUT_TOKEN))
             {
                 String tikaArg = arg.replace(COMMAND_INPUT_TOKEN, TIKA_INPUT_TOKEN);
                 // No shell is involved, so surrounding quotes would be passed to ExifTool literally
@@ -184,6 +184,11 @@ public class ExifToolParser implements Parser
                 }
                 commandLine.add(tikaArg);
             }
+        }
+        if (commandLine.size() > 1 && "env".equals(commandLine.get(0))
+                && !commandLine.get(1).contains("=") && !commandLine.get(1).startsWith("-"))
+        {
+            commandLine.remove(0);
         }
         return commandLine;
     }
@@ -206,26 +211,13 @@ public class ExifToolParser implements Parser
         return this.separator;
     }
 
-    protected String findSeparator(String command)
+    /**
+     * @return the argument after {@code -sep} in the external-parser's command line, or ExifTool's default separator.
+     */
+    static String findSeparator(List<String> commandLine)
     {
-        if (command.contains(SEPARATOR_SETTING))
-        {
-            int start = command.indexOf(SEPARATOR_SETTING) + SEPARATOR_SETTING.length() + 1;
-            String separator = DEFAULT_SEPARATOR;
-            if (command.charAt(start) == '\"')
-            {
-                // get all chars up to the next \"
-                int end = command.indexOf("\"", start + 1);
-                separator = command.substring(start + 1, end);
-            }
-            else
-            {
-                int end = command.indexOf(" ", start);
-                separator = command.substring(start, end);
-            }
-            return separator;
-        }
-        return DEFAULT_SEPARATOR;
+        int setting = commandLine.indexOf(SEPARATOR_SETTING);
+        return setting >= 0 && setting + 1 < commandLine.size() ? commandLine.get(setting + 1) : DEFAULT_SEPARATOR;
     }
 
     @Override

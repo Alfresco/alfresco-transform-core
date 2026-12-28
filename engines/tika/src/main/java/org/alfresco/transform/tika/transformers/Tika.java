@@ -83,8 +83,10 @@ import org.xml.sax.SAXException;
 import org.alfresco.transform.tika.parsers.TikaOfficeDetectParser;
 
 @Component
+@SuppressWarnings("PMD.GodClass") // Holds the parsers and options shared by all Tika transformers. Splitting it is a separate change.
 public class Tika
 {
+    @SuppressWarnings("PMD.FieldNamingConventions") // `logger` is the convention throughout this codebase.
     private static final Logger logger = LoggerFactory.getLogger(Tika.class);
 
     private static final String TIKA_CONFIG = "tika-config.json";
@@ -125,7 +127,7 @@ public class Tika
     public final PDFParserConfig pdfParserConfig = new PDFParserConfig();
 
     /**
-     * Tika 4 only writes the selected headers of an Outlook message (such as its Recipients) into the body if the OfficeParser is configured to, and the configuration is given to the parser's constructor.
+     * Tika 4 only writes the selected headers of an Outlook message (such as its Recipients) into the body if the OfficeParser is configured to. The configuration is given to {@link #officeParser}'s constructor and to the ParseContext of every transform.
      */
     private static OfficeParserConfig officeParserConfig()
     {
@@ -441,6 +443,9 @@ public class Tika
             Boolean includeContents, Boolean notExtractBookmarksText)
     {
         ParseContext context = new ParseContext();
+
+        // Also reaches the OfficeParser inside the auto detect parser, which reads embedded messages, such as those in an archive
+        context.set(OfficeParserConfig.class, officeParserConfig());
 
         if (documentSelector != null)
         {
