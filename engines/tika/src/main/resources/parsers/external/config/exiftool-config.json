@@ -5,7 +5,7 @@
         "checkCommandLine": ["exiftool", "-ver"],
         "checkErrorCodes": [126, 127],
         "commandLine": ["exiftool", "-args", "-G1", "-sep", "|||", "${INPUT_FILE}"],
-        "_mime-include": [
+        "supportedTypes": [
           "image/x-raw-hasselblad",
           "image/x-raw-sony",
           "image/x-raw-canon",

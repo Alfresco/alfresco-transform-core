@@ -319,9 +319,10 @@ public abstract class AbstractTikaMetadataExtractorEmbeddor extends AbstractMeta
     private void parseOrReportUnreadable(Parser parser, InputStream inputStream, ContentHandler handler,
             Metadata metadata, ParseContext context, String sourceMimetype) throws IOException
     {
-        try
+        // Closing the TikaInputStream deletes any temporary file a parser spooled the source to
+        try (TikaInputStream tikaInputStream = TikaInputStream.get(inputStream))
         {
-            parser.parse(TikaInputStream.get(inputStream), handler, metadata, context);
+            parser.parse(tikaInputStream, handler, metadata, context);
         }
         catch (TikaException | SAXException | RuntimeException e)
         {

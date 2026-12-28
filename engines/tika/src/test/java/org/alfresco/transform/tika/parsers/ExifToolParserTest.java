@@ -28,12 +28,21 @@ package org.alfresco.transform.tika.parsers;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.InputStream;
 import java.util.List;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import org.apache.tika.io.TikaInputStream;
+import org.apache.tika.metadata.HttpHeaders;
+import org.apache.tika.metadata.Metadata;
+import org.apache.tika.metadata.TIFF;
+import org.apache.tika.parser.ParseContext;
+import org.apache.tika.sax.BodyContentHandler;
 import org.junit.jupiter.api.Test;
 
 public class ExifToolParserTest
@@ -99,6 +108,28 @@ public class ExifToolParserTest
 
         assertFalse(creator.matcher("-XMP-dc:CreatorTool=Camera").find());
         assertFalse(creator.matcher("-IFD0:Make=Canon").find());
+    }
+
+    /**
+     * Without ExifTool, the parser must report no types, so the error is logged, and an image must still get the metadata of Tika's own image parsers. An {@code _mime-include} in {@code exiftool-config.json} would report the types without the install check and then fail to run ExifTool.
+     */
+    @Test
+    public void testWithoutExifToolAnImageIsLeftToTikasOwnParsers() throws Exception
+    {
+        ExifToolParser parser = new ExifToolParser(null, Set.of("XMP-dc:Creator"),
+                externalParser -> externalParser.putArray("checkCommandLine").add("no-such-exiftool-command").add("-ver"));
+
+        assertTrue(parser.getSupportedTypes(new ParseContext()).isEmpty(),
+                "The image types are reported although ExifTool is not available");
+
+        Metadata metadata = new Metadata();
+        metadata.set(HttpHeaders.CONTENT_TYPE, "image/jpeg");
+        try (InputStream image = getClass().getClassLoader().getResourceAsStream("quickIPTC-EXT.jpg");
+                TikaInputStream stream = TikaInputStream.get(image))
+        {
+            parser.parse(stream, new BodyContentHandler(-1), metadata, new ParseContext());
+        }
+        assertNotNull(metadata.get(TIFF.IMAGE_WIDTH), "Tika's own JPEG parser did not run");
     }
 
     @Test

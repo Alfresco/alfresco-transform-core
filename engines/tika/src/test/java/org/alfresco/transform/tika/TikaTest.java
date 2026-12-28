@@ -115,10 +115,11 @@ public class TikaTest extends AbstractBaseTest
 {
     private static final String EXPECTED_XHTML_CONTENT_CONTAINS = "<p>The quick brown fox jumps over the lazy dog</p>";
     private static final String EXPECTED_TEXT_CONTENT_CONTAINS = "The quick brown fox jumps over the lazy dog";
-    // Tika 4 writes more blank lines between the headers and the body of an Outlook message than Tika 3 did, so only the
-    // headers block is checked here.
+    // Tika 4 writes more blank lines between the headers and the body of an Outlook message than Tika 3 did, so the
+    // headers block and the body are checked separately.
     private static final String EXPECTED_MSG_CONTENT_CONTAINS = "Recipients\n" +
             "\tmark.rogers@alfresco.com; speedy@quick.com; mrquick@nowhere.com\n";
+    private static final String EXPECTED_MSG_BODY_CONTAINS = "The quick brown fox jumps over the lazy dogs";
     private static final String EXPECTED_CSV_CONTENT_CONTAINS = "\"The\",\"quick\",\"brown\",\"fox\"";
 
     @Mock
@@ -164,7 +165,7 @@ public class TikaTest extends AbstractBaseTest
 
     private void transform(String transform, String sourceExtension, String targetExtension,
             String sourceMimetype, String targetMimetype,
-            Boolean includeContents, String expectedContentContains) throws Exception
+            Boolean includeContents, String... expectedContentContains) throws Exception
     {
         // We don't use targetFileBytes as some of the transforms contain different date text based on the os being used.
         mockTransformCommand(sourceExtension, targetExtension, sourceMimetype, false);
@@ -182,8 +183,11 @@ public class TikaTest extends AbstractBaseTest
                         "attachment; filename*=UTF-8''transform." + this.targetExtension))
                 .andReturn();
         String content = result.getResponse().getContentAsString();
-        assertTrue(content.contains(expectedContentContains),
-                "The content did not include \"" + expectedContentContains);
+        for (String expected : expectedContentContains)
+        {
+            assertTrue(content.contains(expected),
+                    "The content did not include \"" + expected);
+        }
     }
 
     @Override
@@ -269,7 +273,7 @@ public class TikaTest extends AbstractBaseTest
     public void msgToTxtOutlookMsgTest() throws Exception
     {
         transform(OUTLOOK_MSG, MSG, TXT, MIMETYPE_OUTLOOK_MSG, MIMETYPE_TEXT_PLAIN, null,
-                EXPECTED_MSG_CONTENT_CONTAINS);
+                EXPECTED_MSG_CONTENT_CONTAINS, EXPECTED_MSG_BODY_CONTAINS);
     }
 
     // --- PdfBox ---
@@ -315,7 +319,7 @@ public class TikaTest extends AbstractBaseTest
     public void msgToTxtOfficeTest() throws Exception
     {
         transform(OFFICE, MSG, TXT, MIMETYPE_OUTLOOK_MSG, MIMETYPE_TEXT_PLAIN, null,
-                EXPECTED_MSG_CONTENT_CONTAINS);
+                EXPECTED_MSG_CONTENT_CONTAINS, EXPECTED_MSG_BODY_CONTAINS);
     }
 
     @Test

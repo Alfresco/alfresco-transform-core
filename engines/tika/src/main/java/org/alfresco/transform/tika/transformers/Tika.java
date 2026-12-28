@@ -87,6 +87,8 @@ public class Tika
 {
     private static final Logger logger = LoggerFactory.getLogger(Tika.class);
 
+    private static final String TIKA_CONFIG = "tika-config.json";
+
     public static final String ARCHIVE = "Archive";
     public static final String OUTLOOK_MSG = "OutlookMsg";
     public static final String PDF_BOX = "PdfBox";
@@ -147,8 +149,6 @@ public class Tika
             return !disabledMediaTypes.contains(contentType);
         }
     };
-
-    private static final String TIKA_CONFIG = "tika-config.json";
 
     public Tika() throws TikaException, IOException, SAXException
     {
@@ -251,14 +251,16 @@ public class Tika
             InputStream inputStream,
             OutputStream outputStream, String targetMimetype, String targetEncoding)
     {
-        try (Writer ow = new BufferedWriter(new OutputStreamWriter(outputStream, targetEncoding)))
+        // Closing the TikaInputStream deletes any temporary file a parser spooled the source to
+        try (Writer ow = new BufferedWriter(new OutputStreamWriter(outputStream, targetEncoding));
+                TikaInputStream tikaInputStream = TikaInputStream.get(inputStream))
         {
             Metadata metadata = new Metadata();
             ParseContext context = buildParseContext(documentSelector, includeContents,
                     notExtractBookmarksText);
             ContentHandler handler = getContentHandler(targetMimetype, ow);
 
-            parser.parse(TikaInputStream.get(inputStream), handler, metadata, context);
+            parser.parse(tikaInputStream, handler, metadata, context);
             logSalvagedZip(metadata);
         }
         catch (UnsupportedEncodingException e)

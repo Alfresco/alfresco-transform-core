@@ -27,8 +27,6 @@
 package org.alfresco.transform.tika.parsers;
 
 import java.io.IOException;
-import java.io.InputStream;
-import java.io.PushbackInputStream;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -70,32 +68,13 @@ public class TikaOfficeDetectParser implements Parser
             ParseContext parseContext) throws IOException, SAXException,
             TikaException
     {
+        // A TikaInputStream supports mark, so the start can be read and then the whole stream passed on. The caller closes it.
         byte[] initial4 = new byte[4];
-        InputStream wrapped;
-        // Preserve TikaInputStreams as TikaInputStreams as they require less memory to process
-        if (stream.markSupported())
-        {
-            stream.mark(initial4.length);
-            IOUtils.readFully(stream, initial4);
-            stream.reset();
-            wrapped = stream;
-        }
-        else
-        {
-            PushbackInputStream inp = new PushbackInputStream(stream, 4);
-            IOUtils.readFully(inp, initial4);
-            inp.unread(initial4);
-            wrapped = inp;
-        }
+        stream.mark(initial4.length);
+        IOUtils.readFully(stream, initial4);
+        stream.reset();
 
-        // Which is it?
-        if (FileMagic.valueOf(initial4) == FileMagic.OOXML)
-        {
-            ooxmlParser.parse(TikaInputStream.get(wrapped), handler, metadata, parseContext);
-        }
-        else
-        {
-            ole2Parser.parse(TikaInputStream.get(wrapped), handler, metadata, parseContext);
-        }
+        Parser parser = FileMagic.valueOf(initial4) == FileMagic.OOXML ? ooxmlParser : ole2Parser;
+        parser.parse(stream, handler, metadata, parseContext);
     }
 }

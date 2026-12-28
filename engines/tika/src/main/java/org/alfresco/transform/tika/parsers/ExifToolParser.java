@@ -37,6 +37,7 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Consumer;
 import java.util.regex.Pattern;
 
 import com.fasterxml.jackson.databind.JsonNode;
@@ -102,6 +103,14 @@ public class ExifToolParser implements Parser
      */
     public ExifToolParser(RuntimeExec exifRuntimeExec, Collection<String> metadataKeys)
     {
+        this(exifRuntimeExec, metadataKeys, externalParser -> {});
+    }
+
+    /**
+     * For tests: {@code customiser} may change the external-parser definition read from {@code exiftool-config.json} before Tika loads it.
+     */
+    ExifToolParser(RuntimeExec exifRuntimeExec, Collection<String> metadataKeys, Consumer<ObjectNode> customiser)
+    {
         Parser parser = null;
         ClassLoader classLoader = ExifToolParser.class.getClassLoader();
         try (InputStream config = classLoader.getResourceAsStream(EXIFTOOL_CONFIG))
@@ -138,6 +147,7 @@ public class ExifToolParser implements Parser
             {
                 ((ObjectNode) captureMap).put(key, capturePattern(key));
             }
+            customiser.accept((ObjectNode) externalParser);
 
             TikaJsonConfig tikaJsonConfig = TikaJsonConfig.load(new ByteArrayInputStream(OBJECT_MAPPER.writeValueAsBytes(root)));
             parser = TikaLoader.load(tikaJsonConfig, classLoader).loadParsers();

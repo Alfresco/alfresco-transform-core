@@ -32,10 +32,14 @@ import java.io.Serializable;
 import java.util.Arrays;
 import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Supplier;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import com.google.common.base.Suppliers;
+import com.google.common.cache.CacheBuilder;
+import com.google.common.cache.CacheLoader;
+import com.google.common.cache.LoadingCache;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.tika.metadata.Metadata;
 import org.apache.tika.parser.Parser;
@@ -57,15 +61,20 @@ public class IPTCMetadataExtractor extends AbstractTikaMetadataExtractorEmbeddor
 
     private static final Pattern YEAR_IPTC = Pattern.compile("(\\d{4}[:|-]\\d{2}[:|-]\\d{2})");
 
+    // A client may send a mapping with any tags, so only the most recently used of their parsers are kept
+    static final int MAX_REQUEST_PARSERS = 16;
+
     // One parser per set of captured ExifTool tags. Creating one runs ExifTool's install check, so they are reused.
-    // The sets come from the default mapping and from the mappings clients send, so there are only a few.
-    private final Map<Set<String>, ExifToolParser> parsers = new ConcurrentHashMap<>();
-    private RuntimeExec exifRuntimeExec;
+    private final Supplier<ExifToolParser> defaultParser;
+    private final LoadingCache<Set<String>, ExifToolParser> requestParsers;
 
     public IPTCMetadataExtractor(RuntimeExec exifRuntimeExec)
     {
         super(EXTRACTOR, logger);
-        this.exifRuntimeExec = exifRuntimeExec;
+        defaultParser = Suppliers.memoize(() -> new ExifToolParser(exifRuntimeExec, getDefaultExtractMapping().keySet()));
+        requestParsers = CacheBuilder.newBuilder()
+                .maximumSize(MAX_REQUEST_PARSERS)
+                .build(CacheLoader.from(tags -> new ExifToolParser(exifRuntimeExec, tags)));
     }
 
     @Override
@@ -79,9 +88,17 @@ public class IPTCMetadataExtractor extends AbstractTikaMetadataExtractorEmbeddor
      */
     ExifToolParser getParser(Set<String> requestKeys)
     {
-        Set<String> defaultKeys = getDefaultExtractMapping().keySet();
-        Set<String> keys = defaultKeys.containsAll(requestKeys) ? defaultKeys : requestKeys;
-        return parsers.computeIfAbsent(Set.copyOf(keys), tags -> new ExifToolParser(exifRuntimeExec, tags));
+        if (getDefaultExtractMapping().keySet().containsAll(requestKeys))
+        {
+            return defaultParser.get();
+        }
+        return requestParsers.getUnchecked(Set.copyOf(requestKeys));
+    }
+
+    long requestParserCount()
+    {
+        requestParsers.cleanUp();
+        return requestParsers.size();
     }
 
     /**

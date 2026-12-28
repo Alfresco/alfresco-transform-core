@@ -29,6 +29,7 @@ package org.alfresco.transform.tika.metadata.extractors;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.Set;
 
@@ -69,5 +70,20 @@ public class IPTCMetadataExtractorTest
 
         assertNotSame(extractor.getParser(Set.of()), requestParser);
         assertSame(requestParser, extractor.getParser(Set.of("XMP-custom:NotInTheDefaultMapping", "XMP-dc:Creator")));
+    }
+
+    @Test
+    public void testOnlyAFewRequestParsersAreKept()
+    {
+        ExifToolParser defaultParser = extractor.getParser(Set.of());
+
+        for (int i = 0; i <= IPTCMetadataExtractor.MAX_REQUEST_PARSERS * 2; i++)
+        {
+            extractor.getParser(Set.of("XMP-custom:Tag" + i));
+        }
+
+        assertTrue(extractor.requestParserCount() <= IPTCMetadataExtractor.MAX_REQUEST_PARSERS,
+                () -> extractor.requestParserCount() + " request parsers are kept");
+        assertSame(defaultParser, extractor.getParser(Set.of()), "The default parser was dropped");
     }
 }

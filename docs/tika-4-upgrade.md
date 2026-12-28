@@ -61,7 +61,13 @@ properties still override the command. `${INPUT}` is converted to Tika's `${INPU
 the old `env FOO=${OUTPUT}` prefix is dropped, as Tika 4 does not need it.
 
 If ExifTool is not installed, the engine logs an error and IPTC extraction falls back to Tika's
-own image parsers, as before.
+own image parsers, as before. This only works because the image types are listed under
+`supportedTypes`, which Tika reports only when the install check passes. Do not list them under
+`_mime-include`: Tika then reports the types without running the check, and extraction fails
+when it tries to run the missing ExifTool.
+
+`IPTCMetadataExtractor` keeps the parser for the default mapping. It also keeps the parsers for
+the 16 most recently used request mappings, as a client can send a mapping with any tags.
 
 ### Migration note for custom XML configuration
 
@@ -78,7 +84,7 @@ deprecated copy in the jar. Convert it to JSON:
   `application/vnd.apple.keynote.13` restriction. Add each `<mime>` value back by hand as
   `"_mime-include": [...]` under its parser, and compare the result with your XML.
 * For `exiftool-parser.xml`, copy `exiftool-config.json` and change `commandLine`,
-  `_mime-include` or the limits. Add the tags to capture to your
+  `supportedTypes` or the limits. Add the tags to capture to your
   `IPTCMetadataExtractor_metadata_extract.properties` mapping, not to the JSON.
 
 See the Tika [migration guide](https://tika.apache.org/docs/4.2.x/migration-to-4x/migrating-to-4x.html)
