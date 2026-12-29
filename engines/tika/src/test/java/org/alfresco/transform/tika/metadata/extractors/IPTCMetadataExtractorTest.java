@@ -31,6 +31,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import static org.alfresco.transform.common.Mimetype.MIMETYPE_IMAGE_JPEG;
 import static org.alfresco.transform.common.Mimetype.MIMETYPE_METADATA_EXTRACT;
@@ -44,6 +45,7 @@ import java.util.Set;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.apache.tika.parser.ParseContext;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.DisabledOnOs;
 import org.junit.jupiter.api.condition.OS;
@@ -125,6 +127,18 @@ public class IPTCMetadataExtractorTest
                 extract(standIn, "{\"XMP-dc:Publisher\": [\"cm:publisher\"]}"));
         assertEquals(Map.of("cm:rating", "4"),
                 extract(standIn, "{\"XMP-xmp:Rating\": [\"cm:rating\"]}"));
+    }
+
+    @Test
+    public void testEachRequestExtractsItsOwnRealExifToolTag() throws Exception
+    {
+        assumeTrue(!extractor.getParser(Set.of()).getSupportedTypes(new ParseContext()).isEmpty(),
+                "ExifTool must be installed for real tag extraction");
+
+        assertEquals(Map.of("exif:pixelXDimension", "409"),
+                extract(extractor, "{\"File:ImageWidth\": [\"exif:pixelXDimension\"]}"));
+        assertEquals(Map.of("exif:pixelYDimension", "92"),
+                extract(extractor, "{\"File:ImageHeight\": [\"exif:pixelYDimension\"]}"));
     }
 
     private static Map<String, Object> extract(IPTCMetadataExtractor extractor, String extractMapping) throws Exception
