@@ -161,6 +161,19 @@ class TransformExceptionClassifierTest
         private static final long serialVersionUID = 1L;
     }
 
+    /** Tika 4 raises this for an XML part over a parser limit. It is matched by name, even without its usual SAXParseException cause. */
+    @Test
+    void testAnXmlParserLimitIsAContentFailure()
+    {
+        assertEquals(UNPROCESSABLE_ENTITY, classifier.classify(new XMLParserLimitException()));
+    }
+
+    /** Has the name of Tika's {@code XMLParserLimitException}, but no listed superclass and no cause, so only the name can match. */
+    private static class XMLParserLimitException extends Exception
+    {
+        private static final long serialVersionUID = 1L;
+    }
+
     @Test
     void testInfrastructureVetoBeatsAContentFailureEarlierInTheChain()
     {

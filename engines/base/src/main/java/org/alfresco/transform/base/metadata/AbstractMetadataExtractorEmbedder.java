@@ -207,9 +207,21 @@ public abstract class AbstractMetadataExtractorEmbedder implements CustomTransfo
         return metadataProperties;
     }
 
+    /**
+     * @return the mapping of the request being processed, or the default mapping if there is none, for example when {@code extractMetadata} is called directly.
+     */
     protected Map<String, Set<String>> getExtractMapping()
     {
-        return Collections.unmodifiableMap(extractMapping.get());
+        Map<String, Set<String>> mapping = extractMapping.get();
+        return Collections.unmodifiableMap(mapping == null ? defaultExtractMapping : mapping);
+    }
+
+    /**
+     * @return the mapping read from the {@code "<classname>_metadata_extract.properties"} file. Unlike {@link #getExtractMapping()}, this is the same for every request, even if the request supplies its own {@code extractMapping}.
+     */
+    protected Map<String, Set<String>> getDefaultExtractMapping()
+    {
+        return Collections.unmodifiableMap(defaultExtractMapping);
     }
 
     /**

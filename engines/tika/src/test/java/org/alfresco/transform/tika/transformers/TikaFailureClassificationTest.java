@@ -26,6 +26,7 @@
  */
 package org.alfresco.transform.tika.transformers;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -45,7 +46,12 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.stream.Stream;
 
+import org.apache.tika.io.TikaInputStream;
+import org.apache.tika.metadata.Metadata;
+import org.apache.tika.metadata.Zip;
 import org.apache.tika.parser.AutoDetectParser;
+import org.apache.tika.parser.ParseContext;
+import org.apache.tika.sax.BodyContentHandler;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -64,15 +70,8 @@ class TikaFailureClassificationTest
     static Stream<Arguments> damagedDocuments()
     {
         return Stream.of(
-                // zip structure gone
-                Arguments.of("quick.docx", Damage.MOSTLY_REMOVED),
-                Arguments.of("quick.xlsx", Damage.MOSTLY_REMOVED),
                 // the part Tika needs is missing
                 Arguments.of("quick.pptx", Damage.MOSTLY_REMOVED),
-                // zip entries present but deflate streams undecodable
-                Arguments.of("quick.docx", Damage.BODY_SCRAMBLED),
-                Arguments.of("quick.xlsx", Damage.BODY_SCRAMBLED),
-                Arguments.of("quick.pptx", Damage.BODY_SCRAMBLED),
                 // OLE2: POI throws IndexOutOfBoundsException, which only the throw site can classify
                 Arguments.of("quick.doc", Damage.HALVED),
                 Arguments.of("quick.doc", Damage.MOSTLY_REMOVED),
@@ -97,6 +96,46 @@ class TikaFailureClassificationTest
 
         assertEquals(UNPROCESSABLE_ENTITY, EngineStatus.of(e),
                 () -> name + " " + damage + " was reported as " + EngineStatus.of(e) + ": " + describe(e));
+    }
+
+    /**
+     * Tika 4 repairs ("salvages") these zip based documents and flags them. Tika 3 failed all but the halved ones, which it read partly without a flag.
+     */
+    static Stream<Arguments> salvagedDocuments()
+    {
+        return Stream.of(
+                // central directory gone, most entries left
+                Arguments.of("quick.docx", Damage.HALVED),
+                Arguments.of("quick.xlsx", Damage.HALVED),
+                Arguments.of("quick.pptx", Damage.HALVED),
+                // zip structure gone
+                Arguments.of("quick.docx", Damage.MOSTLY_REMOVED),
+                Arguments.of("quick.xlsx", Damage.MOSTLY_REMOVED),
+                // zip entries present but deflate streams undecodable
+                Arguments.of("quick.docx", Damage.BODY_SCRAMBLED),
+                Arguments.of("quick.xlsx", Damage.BODY_SCRAMBLED),
+                Arguments.of("quick.pptx", Damage.BODY_SCRAMBLED));
+    }
+
+    /**
+     * The direction agreed in the review of PR 1412: a document Tika can salvage is a successful transform, which may return partial or no text.
+     */
+    @ParameterizedTest(name = "{0} {1}")
+    @MethodSource("salvagedDocuments")
+    void testADamagedZipDocumentThatTikaSalvagesTransforms(String name, Damage damage) throws Exception
+    {
+        byte[] damaged = damage.apply(read(name));
+
+        assertDoesNotThrow(() -> parse(damaged), name + " " + damage + " must be salvaged, not failed");
+
+        // Proves the success comes from the repair, so a test document that stops being damaged is noticed
+        Metadata metadata = new Metadata();
+        try (TikaInputStream stream = TikaInputStream.get(damaged))
+        {
+            new AutoDetectParser().parse(stream, new BodyContentHandler(-1), metadata, new ParseContext());
+        }
+        assertEquals(Boolean.TRUE, metadata.getBoolean(Zip.SALVAGED),
+                () -> name + " " + damage + " was read without Tika flagging it as salvaged");
     }
 
     @ParameterizedTest(name = "{0} with malformed {1}")

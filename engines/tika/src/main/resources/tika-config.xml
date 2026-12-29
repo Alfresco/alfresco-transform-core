@@ -1,4 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!--
+    DEPRECATED: Tika 4 no longer reads XML configuration, so the Tika T-Engine does not load this file.
+    The engine reads tika-config.json instead. This file will be removed in a future release.
+    See docs/tika-4-upgrade.md.
+-->
 <properties>
     <!-- This property, when set, will hide the start up warnings of tika for libraries are missing. -->
     <!-- See https://issues.apache.org/jira/browse/TIKA-2490 -->

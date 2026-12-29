@@ -1,0 +1,23 @@
+{
+  "parsers": [
+    {
+      "package-parser": {
+        "_mime-include": [
+          "application/vnd.apple.keynote.13"
+        ]
+      }
+    },
+    {
+      "office-parser": {
+        "writeSelectHeadersInBody": true
+      }
+    },
+    {
+      "default-parser": {
+        "exclude": [
+          "office-parser"
+        ]
+      }
+    }
+  ]
+}

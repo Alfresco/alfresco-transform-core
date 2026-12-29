@@ -1,4 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!--
+    DEPRECATED: Tika 4 no longer reads XML configuration, so the Tika T-Engine does not load this file.
+    ExifToolParser reads exiftool-config.json in this folder instead. This file will be removed in a
+    future release. See docs/tika-4-upgrade.md.
+-->
 <external-parsers>
     <parser>
         <check>

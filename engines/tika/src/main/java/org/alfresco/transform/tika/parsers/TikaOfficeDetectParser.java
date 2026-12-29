@@ -27,14 +27,13 @@
 package org.alfresco.transform.tika.parsers;
 
 import java.io.IOException;
-import java.io.InputStream;
-import java.io.PushbackInputStream;
 import java.util.HashSet;
 import java.util.Set;
 
 import org.apache.poi.poifs.filesystem.FileMagic;
 import org.apache.poi.util.IOUtils;
 import org.apache.tika.exception.TikaException;
+import org.apache.tika.io.TikaInputStream;
 import org.apache.tika.metadata.Metadata;
 import org.apache.tika.mime.MediaType;
 import org.apache.tika.parser.ParseContext;
@@ -64,47 +63,18 @@ public class TikaOfficeDetectParser implements Parser
         return types;
     }
 
-    public void parse(InputStream stream,
+    public void parse(TikaInputStream stream,
             ContentHandler handler, Metadata metadata,
             ParseContext parseContext) throws IOException, SAXException,
             TikaException
     {
+        // A TikaInputStream supports mark, so the start can be read and then the whole stream passed on. The caller closes it.
         byte[] initial4 = new byte[4];
-        InputStream wrapped;
-        // Preserve TikaInputStreams as TikaInputStreams as they require less memory to process
-        if (stream.markSupported())
-        {
-            stream.mark(initial4.length);
-            IOUtils.readFully(stream, initial4);
-            stream.reset();
-            wrapped = stream;
-        }
-        else
-        {
-            PushbackInputStream inp = new PushbackInputStream(stream, 4);
-            IOUtils.readFully(inp, initial4);
-            inp.unread(initial4);
-            wrapped = inp;
-        }
+        stream.mark(initial4.length);
+        IOUtils.readFully(stream, initial4);
+        stream.reset();
 
-        // Which is it?
-        if (FileMagic.valueOf(initial4) == FileMagic.OOXML)
-        {
-            ooxmlParser.parse(wrapped, handler, metadata, parseContext);
-        }
-        else
-        {
-            ole2Parser.parse(wrapped, handler, metadata, parseContext);
-        }
-    }
-
-    /**
-     * @deprecated This method will be removed in Apache Tika 1.0.
-     */
-    public void parse(InputStream stream,
-            ContentHandler handler, Metadata metadata)
-            throws IOException, SAXException, TikaException
-    {
-        parse(stream, handler, metadata, new ParseContext());
+        Parser parser = FileMagic.valueOf(initial4) == FileMagic.OOXML ? ooxmlParser : ole2Parser;
+        parser.parse(stream, handler, metadata, parseContext);
     }
 }
